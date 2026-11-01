@@ -25,7 +25,7 @@ public class McProgressManager implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		LOGGER.info("McProgressManager mod initialize...");
+        McProgressManager.LOGGER.info("McProgressManager mod initialize...");
 
         try {
             McProgressManager.CONFIG.load();
