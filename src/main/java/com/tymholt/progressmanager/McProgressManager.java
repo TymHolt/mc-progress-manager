@@ -1,6 +1,8 @@
 package com.tymholt.progressmanager;
 
 import com.tymholt.progressmanager.command.DimensionLockCommand;
+import com.tymholt.progressmanager.config.DimensionLock;
+import com.tymholt.progressmanager.config.ModConfig;
 import net.fabricmc.api.ModInitializer;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -25,24 +27,26 @@ public class McProgressManager implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-        McProgressManager.LOGGER.info("McProgressManager mod initialize...");
+		McProgressManager.LOGGER.info("McProgressManager mod initialize...");
 
-        try {
-            McProgressManager.CONFIG.load();
-        } catch (IOException exception) {
+		McProgressManager.CONFIG.registerConfigurables(DimensionLock.values());
+
+		try {
+			McProgressManager.CONFIG.load();
+		} catch (IOException exception) {
 			logError("Could not load config: " + exception.getMessage());
-        }
-
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-			DimensionLockCommand.register(dispatcher);
-		});
+		}
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			try {
-				McProgressManager.CONFIG.save();
+				McProgressManager.CONFIG.write();
 			} catch (IOException exception) {
-				logError("Could not save config: " + exception.getMessage());
+				logError("Could not write config: " + exception.getMessage());
 			}
+		});
+
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+			DimensionLockCommand.register(dispatcher);
 		});
 	}
 

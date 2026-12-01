@@ -1,4 +1,4 @@
-package com.tymholt.progressmanager;
+package com.tymholt.progressmanager.config;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -6,7 +6,7 @@ import net.minecraft.world.level.Level;
 /**
  * A collection of lockable dimensions.
  */
-public enum DimensionLock {
+public enum DimensionLock implements IConfigurable {
 
     /** Lock state for the nether dimension. */
     NETHER(Level.NETHER),
@@ -19,6 +19,21 @@ public enum DimensionLock {
 
     DimensionLock(ResourceKey<Level> level) {
         this.level = level;
+    }
+
+    @Override
+    public String getConfigKey() {
+        return "dimensions." + name().toLowerCase() + ".locked";
+    }
+
+    @Override
+    public String onWrite() {
+        return Boolean.toString(isLocked());
+    }
+
+    @Override
+    public void onLoad(String value) {
+        setLocked(Boolean.parseBoolean(value));
     }
 
     /**
@@ -65,23 +80,5 @@ public enum DimensionLock {
                 return dimensionLock.name();
 
         return level.identifier().toString();
-    }
-
-    /**
-     * Apply the given {@link ModConfig} to the dimension lock settings.
-     *
-     * @param config The configuration to apply. Must not be {@code null}.
-     */
-    public static void readFromConfig(ModConfig config) {
-        throw new RuntimeException("Not implemented");
-    }
-
-    /**
-     * Update the given {@link ModConfig} with the dimension lock settings.
-     *
-     * @param config The configuration to update. Must not be {@code null}.
-     */
-    public static void writeToConfig(ModConfig config) {
-        throw new RuntimeException("Not implemented");
     }
 }
