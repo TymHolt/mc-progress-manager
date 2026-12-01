@@ -1,4 +1,4 @@
-package com.tymholt.progressmanager;
+package com.tymholt.progressmanager.config;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
@@ -6,7 +6,7 @@ import net.minecraft.world.level.Level;
 /**
  * A collection of lockable dimensions.
  */
-public enum DimensionLock {
+public enum DimensionLock implements IConfigurable {
 
     /** Lock state for the nether dimension. */
     NETHER(Level.NETHER),
@@ -19,6 +19,21 @@ public enum DimensionLock {
 
     DimensionLock(ResourceKey<Level> level) {
         this.level = level;
+    }
+
+    @Override
+    public String getConfigKey() {
+        return "dimensions." + name().toLowerCase() + ".locked";
+    }
+
+    @Override
+    public String onWrite() {
+        return Boolean.toString(isLocked());
+    }
+
+    @Override
+    public void onLoad(String value) {
+        setLocked(Boolean.parseBoolean(value));
     }
 
     /**
