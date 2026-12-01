@@ -2,7 +2,11 @@ package com.tymholt.progressmanager.config;
 
 import net.fabricmc.loader.api.FabricLoader;
 
-import java.io.*;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +21,11 @@ public final class ModConfig {
     private final Path path;
     private final Properties properties = new Properties();
     private final List<IConfigurable> configurables = new ArrayList<>();
+
+    /** Only for tests (ModConfigTests.java) */
+    ModConfig(Path path) {
+        this.path = path;
+    }
 
     /**
      * Initialize the configuration with the given file name.
@@ -55,12 +64,18 @@ public final class ModConfig {
     }
 
     /**
-     *  Load all values from the file system.
+     * Load all values from the file system, or write the current values if the file is missing.
      *
      * @throws IOException If an IO error occurs.
      */
     public void load() throws IOException {
-        this.properties.load(new FileInputStream(this.path.toFile()));
+        try (InputStream input = Files.newInputStream(this.path)) {
+            this.properties.load(input);
+        } catch (NoSuchFileException exception) {
+            write();
+            return;
+        }
+
         for (IConfigurable configurable : this.configurables) {
             final String value = this.properties.getProperty(configurable.getConfigKey());
             configurable.onLoad(value);
@@ -77,6 +92,14 @@ public final class ModConfig {
             final String value = configurable.onWrite();
             this.properties.setProperty(configurable.getConfigKey(), value);
         }
-        this.properties.store(new FileOutputStream(this.path.toFile()), "mc-progress-manager configuration");
+
+        // Config directory path exists?
+        final Path directory = this.path.getParent();
+        if (directory != null)
+            Files.createDirectories(directory);
+
+        try (OutputStream outputStream = Files.newOutputStream(this.path)) {
+            this.properties.store(outputStream, "mc-progress-manager configuration");
+        }
     }
 }
