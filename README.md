@@ -8,7 +8,7 @@ runs **server-side only**.
 ## Requirements
 
 - **Java** ```25```
-- **Minecraft** ```26.2```
+- **Minecraft** ```26.3```
 - **Fabric** ```19.5```
 
 ## Features

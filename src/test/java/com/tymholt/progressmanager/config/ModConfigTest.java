@@ -1,0 +1,157 @@
+package com.tymholt.progressmanager.config;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/**
+ * Tests for the class {@link ModConfig}.
+ */
+class ModConfigTest {
+
+    @TempDir
+    Path temp;
+
+    /**
+     * Test if the key-value-pair written by the config will also be read back.
+     */
+    @Test
+    void loadsValueWrittenByAnotherConfigInstance() throws IOException {
+        final Path path = temp.resolve("mod.properties");
+        final String testKey = "test.key";
+
+        final ModConfig config = new ModConfig(path);
+        config.registerConfigurable(new ValueConfigurable(testKey, "true"));
+        config.write();
+
+        final ValueConfigurable setting = new ValueConfigurable(testKey, "false");
+        final ModConfig reader = new ModConfig(path);
+        reader.registerConfigurable(setting);
+        reader.load();
+
+        assertEquals("true", setting.onWrite());
+    }
+
+    /**
+     * Test if a missing config file and missing config directory will be created on config load.
+     */
+    @Test
+    void createsMissingConfigWithRegisteredDefault() throws IOException {
+        final Path path = temp.resolve("config").resolve("mod.properties");
+        final ValueConfigurable setting = new ValueConfigurable("test.key", "false");
+        final ModConfig config = new ModConfig(path);
+        config.registerConfigurable(setting);
+        config.load();
+
+        final Properties configPropertiesFile = new Properties();
+        try (InputStream inputStream = Files.newInputStream(path)) {
+            configPropertiesFile.load(inputStream);
+        }
+        assertEquals("false", configPropertiesFile.getProperty(setting.getConfigKey()));
+    }
+
+    /**
+     * Test if each setting registered in an array receives the value for its own key.
+     */
+    @Test
+    void loadsValuesForAllSettingsRegisteredInAnArray() throws IOException {
+        final Path path = temp.resolve("mod.properties");
+        final ValueConfigurable[] writtenSettings = new ValueConfigurable[] {
+            new ValueConfigurable("test.a", "a"),
+            new ValueConfigurable("test.b", "b"),
+            new ValueConfigurable("test.c", "c")
+        };
+        final ModConfig writtenConfig = new ModConfig(path);
+        writtenConfig.registerConfigurables(writtenSettings);
+        writtenConfig.write();
+
+        final ValueConfigurable[] loadedSettings = new ValueConfigurable[] {
+            new ValueConfigurable("test.a", "default"),
+            new ValueConfigurable("test.b", "default"),
+            new ValueConfigurable("test.c", "default")
+        };
+        final ModConfig loadedConfig = new ModConfig(path);
+        loadedConfig.registerConfigurables(loadedSettings);
+        loadedConfig.load();
+
+        assertEquals("a", loadedSettings[0].onWrite());
+        assertEquals("b", loadedSettings[1].onWrite());
+        assertEquals("c", loadedSettings[2].onWrite());
+    }
+
+    /**
+     * Test if writing a registered setting preserves unregistered keys loaded from the file.
+     */
+    @Test
+    void preservesUnregisteredPropertiesWhenWriting() throws IOException {
+        final Path path = temp.resolve("mod.properties");
+        final String testKey = "test.key";
+        final String unregisteredKey = "test.unregistered";
+
+        final ModConfig writtenConfig = new ModConfig(path);
+        writtenConfig.registerConfigurable(new ValueConfigurable(testKey, "false"));
+        writtenConfig.registerConfigurable(new ValueConfigurable(unregisteredKey, "keep"));
+        writtenConfig.write();
+
+        final ValueConfigurable loadedSetting = new ValueConfigurable(testKey, "default");
+        final ModConfig loadedConfig = new ModConfig(path);
+        loadedConfig.registerConfigurable(loadedSetting);
+        loadedConfig.load();
+        loadedSetting.onLoad("true");
+        loadedConfig.write();
+
+        final Properties configPropertiesFile = new Properties();
+        try (InputStream inputStream = Files.newInputStream(path)) {
+            configPropertiesFile.load(inputStream);
+        }
+        assertEquals("true", configPropertiesFile.getProperty(testKey));
+        assertEquals("keep", configPropertiesFile.getProperty(unregisteredKey));
+    }
+
+    /**
+     * Test if registering a null setting is rejected.
+     */
+    @Test
+    void rejectsNullConfigurables() {
+        final Path path = temp.resolve("mod.properties");
+        final ModConfig config = new ModConfig(path);
+
+        // Test both single registration and multi-registration
+        assertThrows(NullPointerException.class, () -> config.registerConfigurable(null));
+        assertThrows(NullPointerException.class, () -> config.registerConfigurables(new IConfigurable[] {null}));
+    }
+
+    private static final class ValueConfigurable implements IConfigurable {
+
+        private final String key;
+        private String value;
+
+        ValueConfigurable(String key, String value) {
+            this.key = key;
+            this.value = value;
+        }
+
+        @Override
+        public String getConfigKey() {
+            return this.key;
+        }
+
+        @Override
+        public String onWrite() {
+            return this.value;
+        }
+
+        @Override
+        public void onLoad(String value) {
+            this.value = value;
+        }
+    }
+}
