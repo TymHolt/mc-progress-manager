@@ -146,11 +146,15 @@ public final class BorderControllerCommand {
             source.sendSuccess(() -> Component.literal("No world border keyframes"), false);
 
         for (Keyframe keyframe : keyframes) {
+            source.sendSuccess(() -> Component.literal(String.format("%dt:", keyframe.timeTicks())), false);
+            source.sendSuccess(() -> Component.literal("    ")
+                    .append(Component.literal(String.format("X: %s ", keyframe.x())))
+                    .append(Component.literal(String.format("Z: %s ", keyframe.z())))
+                    .append(Component.literal(String.format("D: %s ", keyframe.diameter()))), false);
+
             final String message = keyframe.message();
-            final String messageDetails = message == null || message.isBlank() ? "" : " | Message: " + message;
-            source.sendSuccess(() -> Component.literal(String.format(
-                    "%dt: center X %s, Z %s, diameter %s blocks%s",
-                    keyframe.timeTicks(), keyframe.x(), keyframe.z(), keyframe.diameter(), messageDetails)), false);
+            if (message != null && !message.isBlank())
+                source.sendSuccess(() -> Component.literal(String.format("    %s", message)), false);
         }
 
         return Command.SINGLE_SUCCESS;
