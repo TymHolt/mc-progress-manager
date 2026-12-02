@@ -28,6 +28,11 @@ public final class BorderController {
         this.keyframes.sort(Comparator.comparingInt(Keyframe::timeTicks));
     }
 
+    /** Remove all keyframes at the given time. */
+    public void removeKeyframes(int timeTicks) {
+        this.keyframes.removeIf(keyframe -> keyframe.timeTicks() == timeTicks);
+    }
+
     /**
      * @return A copy of the {@link List} that contains all {@link Keyframe}.
      */

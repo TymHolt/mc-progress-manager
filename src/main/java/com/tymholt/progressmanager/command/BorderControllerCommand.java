@@ -44,9 +44,12 @@ public final class BorderControllerCommand {
                                         .then(Commands.argument("diameter", doubleArg(1, WorldBorder.MAX_SIZE))
                                                 .executes(context -> addKeyframe(context, controller))))));
 
-        // /mcpm border keyframe [add/list] ([...])
+        // /mcpm border keyframe [add/list/remove] ([...])
         final LiteralArgumentBuilder<CommandSourceStack> keyframe = Commands.literal("keyframe")
                 .then(add)
+                .then(Commands.literal("remove")
+                        .then(Commands.argument("time", TimeArgument.time(0))
+                                .executes(context -> removeKeyframes(context, controller))))
                 .then(Commands.literal("list").executes(context -> listKeyframes(context, controller)));
 
         // /mcpm border ([...])
@@ -115,6 +118,15 @@ public final class BorderControllerCommand {
         controller.addKeyframe(keyframe);
 
         source.sendSuccess(() -> Component.literal("Added keyframe at " + keyframe.timeTicks() + "t"), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    // /mcpm border keyframe remove [time]
+    private static int removeKeyframes(CommandContext<CommandSourceStack> context, BorderController controller) {
+        final CommandSourceStack source = context.getSource();
+        final int timeTicks = getInteger(context, "time");
+        controller.removeKeyframes(timeTicks);
+        source.sendSuccess(() -> Component.literal(String.format("Removed keyframe at %dt", timeTicks)), false);
         return Command.SINGLE_SUCCESS;
     }
 
