@@ -10,6 +10,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.Commands;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,12 +43,15 @@ public class McProgressManager implements ModInitializer {
 		}
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			this.borderController.stop();
 			try {
 				McProgressManager.CONFIG.write();
 			} catch (IOException exception) {
 				logError("Could not write config: " + exception.getMessage());
 			}
 		});
+
+		ServerTickEvents.END_LEVEL_TICK.register(this.borderController::tick);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			dispatcher.register(Commands.literal("mcpm")

@@ -52,12 +52,14 @@ public final class BorderControllerCommand {
         // /mcpm border ([...])
         return Commands.literal("border")
                 .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
-                .executes(BorderControllerCommand::showBorder)
-                .then(keyframe);
+                .executes(context -> showBorder(context, controller))
+                .then(keyframe)
+                .then(Commands.literal("start").executes(context -> startPlayback(context, controller)))
+                .then(Commands.literal("stop").executes(context -> stopPlayback(context, controller)));
     }
 
     // /mcpm border
-    private static int showBorder(CommandContext<CommandSourceStack> context) {
+    private static int showBorder(CommandContext<CommandSourceStack> context, BorderController controller) {
         final CommandSourceStack source = context.getSource();
         final ServerLevel level = source.getLevel();
         final ResourceKey<Level> dimension = level.dimension();
@@ -69,6 +71,39 @@ public final class BorderControllerCommand {
                 .append(dimensionDisplayName)
                 .append(String.format(": center X %.2f, Z %.2f, diameter %.2f blocks",
                         border.getCenterX(), border.getCenterZ(), border.getSize())), false);
+
+        final Keyframe nextKeyframe = controller.getNextKeyframe(level);
+        if (nextKeyframe != null) {
+            source.sendSuccess(() -> Component.literal(
+                    "Border playback active. Next keyframe at " + nextKeyframe.timeTicks() + "t"), false);
+        }
+        return Command.SINGLE_SUCCESS;
+    }
+
+    // /mcpm border start
+    private static int startPlayback(CommandContext<CommandSourceStack> context, BorderController controller) {
+        final CommandSourceStack source = context.getSource();
+
+        if (controller.isPlaying()) {
+            source.sendFailure(Component.literal("World border playback is already active"));
+            return 0;
+        }
+
+        if (controller.getKeyframes().isEmpty()) {
+            source.sendFailure(Component.literal("No world border keyframes"));
+            return 0;
+        }
+
+        controller.start(source.getLevel());
+        source.sendSuccess(() -> Component.literal("World border playback started"), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    // /mcpm border stop
+    private static int stopPlayback(CommandContext<CommandSourceStack> context, BorderController controller) {
+        final CommandSourceStack source = context.getSource();
+        controller.stop();
+        source.sendSuccess(() -> Component.literal("World border playback stopped"), false);
         return Command.SINGLE_SUCCESS;
     }
 

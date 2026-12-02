@@ -30,7 +30,9 @@ to (un-)lock a dimension.
 
 Use `/mcpm border` to display the center and current diameter of the world border in the command source's dimension. This command requires OP permissions.
 
-- `/mcpm border keyframe add <time> <x> <z> <diameter>` adds a keyframe, for example `/mcpm border keyframe add 600s 500 -200 2000`. Time accepts ticks (`t`), seconds (`s`), or Minecraft days (`d`). Each time can have one keyframe.
+- `/mcpm border keyframe add <time> <x> <z> <diameter>` adds a keyframe, for example `/mcpm border keyframe add 600s 500 -200 2000`. Time accepts ticks (`t`), seconds (`s`), or Minecraft days (`d`). If several keyframes share a time, playback uses the last one added.
 - `/mcpm border keyframe list` displays the keyframes in time order, with time shown in ticks.
+- `/mcpm border start` plays the keyframes in the command source's dimension. A keyframe at `0t` applies immediately. Otherwise the current border is the starting point. The center and diameter move linearly between keyframes.
+- `/mcpm border stop` stops the active playback and holds the border at its current position and size.
 
-The keyframes are kept in memory and do not affect the world border yet.
+Only one playback can run at a time. During playback, `/mcpm border` shows the next keyframe in the active dimension. Keyframes are kept in memory, and changes made during playback take effect the next time it starts.
