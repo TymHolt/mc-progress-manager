@@ -29,3 +29,8 @@ to (un-)lock a dimension.
 #### World Border
 
 Use `/mcpm border` to display the center and current diameter of the world border in the command source's dimension. This command requires OP permissions.
+
+- `/mcpm border keyframe add <time> <x> <z> <diameter>` adds a keyframe, for example `/mcpm border keyframe add 600s 500 -200 2000`. Time accepts ticks (`t`), seconds (`s`), or Minecraft days (`d`). Each time can have one keyframe.
+- `/mcpm border keyframe list` displays the keyframes in time order, with time shown in ticks.
+
+The keyframes are kept in memory and do not affect the world border yet.

@@ -1,5 +1,6 @@
 package com.tymholt.progressmanager;
 
+import com.tymholt.progressmanager.border.BorderController;
 import com.tymholt.progressmanager.command.BorderControllerCommand;
 import com.tymholt.progressmanager.command.DimensionLockCommand;
 import com.tymholt.progressmanager.config.DimensionLock;
@@ -26,6 +27,7 @@ public class McProgressManager implements ModInitializer {
 	private static final boolean DEBUG_FLAG = true; // TODO Make this configurable
 	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	private static final ModConfig CONFIG = new ModConfig();
+	private final BorderController borderController = new BorderController();
 
 	@Override
 	public void onInitialize() {
@@ -50,7 +52,7 @@ public class McProgressManager implements ModInitializer {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			dispatcher.register(Commands.literal("mcpm")
 					.then(DimensionLockCommand.build())
-					.then(BorderControllerCommand.build()));
+					.then(BorderControllerCommand.build(this.borderController)));
 		});
 	}
 

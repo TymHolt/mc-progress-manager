@@ -3,15 +3,24 @@ package com.tymholt.progressmanager.command;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.tymholt.progressmanager.border.BorderController;
+import com.tymholt.progressmanager.border.BorderController.Keyframe;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.border.WorldBorder;
 
+import java.util.List;
+
+import static com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg;
+import static com.mojang.brigadier.arguments.DoubleArgumentType.getDouble;
+import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
+
 /**
- * The command for displaying world border information.
+ * The command for displaying world border information and managing keyframes.
  */
 public final class BorderControllerCommand {
 
@@ -20,12 +29,30 @@ public final class BorderControllerCommand {
     /**
      * @return The world border subcommand for {@code /mcpm}.
      */
-    public static LiteralArgumentBuilder<CommandSourceStack> build() {
+    public static LiteralArgumentBuilder<CommandSourceStack> build(BorderController controller) {
+        final double maxCenter = WorldBorder.MAX_CENTER_COORDINATE;
+
+        // /mcpm border keyframe add [time] [x] [z] [diameter]
+        final LiteralArgumentBuilder<CommandSourceStack> add = Commands.literal("add")
+                .then(Commands.argument("time", TimeArgument.time(0))
+                        .then(Commands.argument("x", doubleArg(-maxCenter, maxCenter))
+                                .then(Commands.argument("z", doubleArg(-maxCenter, maxCenter))
+                                        .then(Commands.argument("diameter", doubleArg(1, WorldBorder.MAX_SIZE))
+                                                .executes(context -> addKeyframe(context, controller))))));
+
+        // /mcpm border keyframe [add/list] ([...])
+        final LiteralArgumentBuilder<CommandSourceStack> keyframe = Commands.literal("keyframe")
+                .then(add)
+                .then(Commands.literal("list").executes(context -> listKeyframes(context, controller)));
+
+        // /mcpm border ([...])
         return Commands.literal("border")
                 .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
-                .executes(BorderControllerCommand::showBorder);
+                .executes(BorderControllerCommand::showBorder)
+                .then(keyframe);
     }
 
+    // /mcpm border
     private static int showBorder(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
         final ServerLevel level = source.getLevel();
@@ -33,6 +60,33 @@ public final class BorderControllerCommand {
         source.sendSuccess(() -> Component.literal(String.format(
                 "World border in %s: center X %.2f, Z %.2f, diameter %.2f blocks",
                 level.dimension().identifier(), border.getCenterX(), border.getCenterZ(), border.getSize())), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    // /mcpm border keyframe add [time] [x] [z] [diameter]
+    private static int addKeyframe(CommandContext<CommandSourceStack> context, BorderController controller) {
+        final CommandSourceStack source = context.getSource();
+        final Keyframe keyframe = new Keyframe(getInteger(context, "time"), getDouble(context, "x"),
+                getDouble(context, "z"), getDouble(context, "diameter"));
+        controller.addKeyframe(keyframe);
+
+        source.sendSuccess(() -> Component.literal("Added keyframe at " + keyframe.timeTicks() + "t"), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    // /mcpm border keyframe list
+    private static int listKeyframes(CommandContext<CommandSourceStack> context, BorderController controller) {
+        final CommandSourceStack source = context.getSource();
+        final List<Keyframe> keyframes = controller.getKeyframes();
+        if (keyframes.isEmpty())
+            source.sendSuccess(() -> Component.literal("No world border keyframes"), false);
+
+        for (Keyframe keyframe : keyframes) {
+            source.sendSuccess(() -> Component.literal(String.format(
+                    "%dt: center X %s, Z %s, diameter %s blocks",
+                    keyframe.timeTicks(), keyframe.x(), keyframe.z(), keyframe.diameter())), false);
+        }
+
         return Command.SINGLE_SUCCESS;
     }
 }
