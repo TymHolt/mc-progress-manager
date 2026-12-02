@@ -25,3 +25,7 @@ to poll the current lock-state of all lockable dimensions. Use
 > /mcpm dimlock \<lock/unlock\> \<dimension-name\>
 
 to (un-)lock a dimension.
+
+#### World Border
+
+Use `/mcpm border` to display the center and current diameter of the world border in the command source's dimension. This command requires OP permissions.

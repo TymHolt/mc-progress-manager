@@ -1,5 +1,6 @@
 package com.tymholt.progressmanager;
 
+import com.tymholt.progressmanager.command.BorderControllerCommand;
 import com.tymholt.progressmanager.command.DimensionLockCommand;
 import com.tymholt.progressmanager.config.DimensionLock;
 import com.tymholt.progressmanager.config.ModConfig;
@@ -47,7 +48,9 @@ public class McProgressManager implements ModInitializer {
 		});
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-			dispatcher.register(Commands.literal("mcpm").then(DimensionLockCommand.build()));
+			dispatcher.register(Commands.literal("mcpm")
+					.then(DimensionLockCommand.build())
+					.then(BorderControllerCommand.build()));
 		});
 	}
 
