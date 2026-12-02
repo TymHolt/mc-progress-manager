@@ -61,7 +61,8 @@ public final class DimensionLockCommand {
         @Override
         public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
             for (DimensionLock dimensionLock : DimensionLock.values()) {
-                final MutableComponent messageComponent = Component.literal(dimensionLock.name() + " is ");
+                final Component displayName = dimensionLock.getDisplayName();
+                final MutableComponent messageComponent = Component.empty().append(displayName).append(" is ");
                 final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
                 context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
             }
@@ -81,7 +82,7 @@ public final class DimensionLockCommand {
         @Override
         public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
             this.dimensionLock.setLocked(true);
-            final MutableComponent messageComponent = Component.literal(dimensionLock.name() + " is now ");
+            final MutableComponent messageComponent = Component.empty().append(dimensionLock.getDisplayName()).append(" is now ");
             final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
             context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
             return DimensionLockCommand.SUCCESS;
@@ -99,7 +100,8 @@ public final class DimensionLockCommand {
         @Override
         public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
             this.dimensionLock.setLocked(false);
-            final MutableComponent messageComponent = Component.literal(dimensionLock.name() + " is now ");
+            final Component displayName = dimensionLock.getDisplayName();
+            final MutableComponent messageComponent = Component.empty().append(displayName).append(" is now ");
             final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
             context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
             return DimensionLockCommand.SUCCESS;

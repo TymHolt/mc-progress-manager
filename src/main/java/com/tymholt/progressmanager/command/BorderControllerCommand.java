@@ -5,12 +5,16 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.border.BorderController;
 import com.tymholt.progressmanager.border.BorderController.Keyframe;
+import com.tymholt.progressmanager.config.DimensionLock;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 
 import java.util.List;
@@ -56,10 +60,15 @@ public final class BorderControllerCommand {
     private static int showBorder(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
         final ServerLevel level = source.getLevel();
+        final ResourceKey<Level> dimension = level.dimension();
         final WorldBorder border = level.getWorldBorder();
-        source.sendSuccess(() -> Component.literal(String.format(
-                "World border in %s: center X %.2f, Z %.2f, diameter %.2f blocks",
-                level.dimension().identifier(), border.getCenterX(), border.getCenterZ(), border.getSize())), false);
+
+        final MutableComponent dimensionNameLiteral = Component.literal(dimension.identifier().toString());
+        final MutableComponent dimensionDisplayName = dimensionNameLiteral.withStyle(DimensionLock.getTextColor(dimension));
+        source.sendSuccess(() -> Component.literal("World border in ")
+                .append(dimensionDisplayName)
+                .append(String.format(": center X %.2f, Z %.2f, diameter %.2f blocks",
+                        border.getCenterX(), border.getCenterZ(), border.getSize())), false);
         return Command.SINGLE_SUCCESS;
     }
 

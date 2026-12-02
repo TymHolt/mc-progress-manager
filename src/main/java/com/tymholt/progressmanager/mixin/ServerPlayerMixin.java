@@ -33,7 +33,9 @@ public abstract class ServerPlayerMixin {
         final String dimensionName = DimensionLock.getDimensionName(dimension);
 
         if (DimensionLock.isDimensionLocked(dimension)) {
-            player.sendSystemMessage(Component.literal(String.format("%s is currently locked", dimensionName)));
+            player.sendSystemMessage(Component.empty()
+                    .append(Component.literal(dimensionName).withStyle(DimensionLock.getTextColor(dimension)))
+                    .append(" is currently locked"));
             McProgressManager.logDebug(String.format("%s stopped from teleporting to %s", playerName, dimensionName));
             result.setReturnValue(null); // Returns
         } else
