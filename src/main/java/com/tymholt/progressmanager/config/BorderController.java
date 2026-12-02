@@ -1,5 +1,6 @@
-package com.tymholt.progressmanager.border;
+package com.tymholt.progressmanager.config;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.border.WorldBorder;
@@ -15,7 +16,7 @@ import java.util.Map;
  */
 public final class BorderController {
 
-    public record Keyframe(int timeTicks, double x, double z, double diameter) {}
+    public record Keyframe(int timeTicks, double x, double z, double diameter, String message) {}
 
     private final List<Keyframe> keyframes = new ArrayList<>();
     private Playback playback;
@@ -65,7 +66,7 @@ public final class BorderController {
 
         final WorldBorder border = level.getWorldBorder();
         final Map<Integer, Keyframe> framesByTime = new LinkedHashMap<>();
-        framesByTime.put(0, new Keyframe(0, border.getCenterX(), border.getCenterZ(), border.getSize()));
+        framesByTime.put(0, new Keyframe(0, border.getCenterX(), border.getCenterZ(), border.getSize(), null));
         for (Keyframe keyframe : this.keyframes)
             framesByTime.put(keyframe.timeTicks(), keyframe);
 
@@ -76,6 +77,8 @@ public final class BorderController {
 
         if (frames.size() > 1)
             this.playback = new Playback(level, frames);
+
+        announceKeyframe(level, first);
     }
 
     /** Stop the current playback, if one is running */
@@ -119,6 +122,7 @@ public final class BorderController {
             } else
                 beginSizeTransition(level, border, to, this.playback.frames.get(this.playback.nextIndex));
 
+            announceKeyframe(level, to);
             return;
         }
 
@@ -134,6 +138,12 @@ public final class BorderController {
 
     private static void beginSizeTransition(ServerLevel level, WorldBorder border, Keyframe from, Keyframe to) {
         border.lerpSizeBetween(from.diameter(), to.diameter(), to.timeTicks() - from.timeTicks(), level.getGameTime());
+    }
+
+    private static void announceKeyframe(ServerLevel level, Keyframe keyframe) {
+        final String message = keyframe.message();
+        if (message != null && !message.isBlank())
+            level.getServer().getPlayerList().broadcastSystemMessage(Component.literal(message), false);
     }
 
     private static final class Playback {

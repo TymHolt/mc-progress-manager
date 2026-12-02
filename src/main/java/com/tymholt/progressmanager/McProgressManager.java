@@ -1,6 +1,6 @@
 package com.tymholt.progressmanager;
 
-import com.tymholt.progressmanager.border.BorderController;
+import com.tymholt.progressmanager.config.BorderController;
 import com.tymholt.progressmanager.command.BorderControllerCommand;
 import com.tymholt.progressmanager.command.DimensionLockCommand;
 import com.tymholt.progressmanager.config.DimensionLock;

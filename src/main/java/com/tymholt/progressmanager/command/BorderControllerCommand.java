@@ -2,9 +2,10 @@ package com.tymholt.progressmanager.command;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.tymholt.progressmanager.border.BorderController;
-import com.tymholt.progressmanager.border.BorderController.Keyframe;
+import com.tymholt.progressmanager.config.BorderController;
+import com.tymholt.progressmanager.config.BorderController.Keyframe;
 import com.tymholt.progressmanager.config.DimensionLock;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -22,6 +23,8 @@ import java.util.List;
 import static com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg;
 import static com.mojang.brigadier.arguments.DoubleArgumentType.getDouble;
 import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
+import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
 
 /**
  * The command for displaying world border information and managing keyframes.
@@ -36,13 +39,17 @@ public final class BorderControllerCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> build(BorderController controller) {
         final double maxCenter = WorldBorder.MAX_CENTER_COORDINATE;
 
-        // /mcpm border keyframe add [time] [x] [z] [diameter]
+        // /mcpm border keyframe add [time] [x] [z] [diameter] [message]
+        final RequiredArgumentBuilder<CommandSourceStack, Double> diameter =
+                Commands.argument("diameter", doubleArg(1, WorldBorder.MAX_SIZE))
+                        .executes(context -> addKeyframe(context, controller, null))
+                        .then(Commands.argument("message", greedyString())
+                                .executes(context -> addKeyframe(context, controller, getString(context, "message"))));
         final LiteralArgumentBuilder<CommandSourceStack> add = Commands.literal("add")
                 .then(Commands.argument("time", TimeArgument.time(0))
                         .then(Commands.argument("x", doubleArg(-maxCenter, maxCenter))
                                 .then(Commands.argument("z", doubleArg(-maxCenter, maxCenter))
-                                        .then(Commands.argument("diameter", doubleArg(1, WorldBorder.MAX_SIZE))
-                                                .executes(context -> addKeyframe(context, controller))))));
+                                        .then(diameter))));
 
         // /mcpm border keyframe [add/list/remove] ([...])
         final LiteralArgumentBuilder<CommandSourceStack> keyframe = Commands.literal("keyframe")
@@ -110,11 +117,12 @@ public final class BorderControllerCommand {
         return Command.SINGLE_SUCCESS;
     }
 
-    // /mcpm border keyframe add [time] [x] [z] [diameter]
-    private static int addKeyframe(CommandContext<CommandSourceStack> context, BorderController controller) {
+    // /mcpm border keyframe add [time] [x] [z] [diameter] [message]
+    private static int addKeyframe(CommandContext<CommandSourceStack> context, BorderController controller,
+                                   String message) {
         final CommandSourceStack source = context.getSource();
         final Keyframe keyframe = new Keyframe(getInteger(context, "time"), getDouble(context, "x"),
-                getDouble(context, "z"), getDouble(context, "diameter"));
+                getDouble(context, "z"), getDouble(context, "diameter"), message);
         controller.addKeyframe(keyframe);
 
         source.sendSuccess(() -> Component.literal("Added keyframe at " + keyframe.timeTicks() + "t"), false);
@@ -138,9 +146,11 @@ public final class BorderControllerCommand {
             source.sendSuccess(() -> Component.literal("No world border keyframes"), false);
 
         for (Keyframe keyframe : keyframes) {
+            final String message = keyframe.message();
+            final String messageDetails = message == null || message.isBlank() ? "" : " | Message: " + message;
             source.sendSuccess(() -> Component.literal(String.format(
-                    "%dt: center X %s, Z %s, diameter %s blocks",
-                    keyframe.timeTicks(), keyframe.x(), keyframe.z(), keyframe.diameter())), false);
+                    "%dt: center X %s, Z %s, diameter %s blocks%s",
+                    keyframe.timeTicks(), keyframe.x(), keyframe.z(), keyframe.diameter(), messageDetails)), false);
         }
 
         return Command.SINGLE_SUCCESS;
