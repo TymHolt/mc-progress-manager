@@ -18,10 +18,10 @@ runs **server-side only**.
 With this mod, you can lock dimensions. Players will not be able to travel to locked dimensions.
 Dimensions are unlocked by default. This command requires OP-permissions. Use the command
 
-> dimlock status
+> /mcpm dimlock status
 
 to poll the current lock-state of all lockable dimensions. Use
 
-> dimlock \<lock/unlock\> \<dimension-name\>
+> /mcpm dimlock \<lock/unlock\> \<dimension-name\>
 
 to (un-)lock a dimension.

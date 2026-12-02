@@ -1,7 +1,6 @@
 package com.tymholt.progressmanager.command;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -29,12 +28,9 @@ public final class DimensionLockCommand {
     private DimensionLockCommand() {}
 
     /**
-     * Register the command. Designed to be called by the plugin class
-     * ({@link com.tymholt.progressmanager.McProgressManager}).
-     *
-     * @param dispatcher Dispatcher to register the command on. Must not be {@code null}.
+     * @return The dimension lock subcommand for {@code /mcpm}.
      */
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static LiteralArgumentBuilder<CommandSourceStack> build() {
         final LiteralArgumentBuilder<CommandSourceStack> dimlockCommand = Commands.literal("dimlock");
         dimlockCommand.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER));
         dimlockCommand.then(Commands.literal("status").executes(new StatusRunner()));
@@ -57,7 +53,7 @@ public final class DimensionLockCommand {
         }
         dimlockCommand.then(unlockSubCommand);
 
-        dispatcher.register(dimlockCommand);
+        return dimlockCommand;
     }
 
     private static class StatusRunner implements Command<CommandSourceStack> {
