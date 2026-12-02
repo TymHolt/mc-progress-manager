@@ -1,5 +1,7 @@
 package com.tymholt.progressmanager;
 
+import com.tymholt.progressmanager.config.BorderController;
+import com.tymholt.progressmanager.command.BorderControllerCommand;
 import com.tymholt.progressmanager.command.DimensionLockCommand;
 import com.tymholt.progressmanager.config.DimensionLock;
 import com.tymholt.progressmanager.config.ModConfig;
@@ -8,6 +10,8 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.commands.Commands;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,6 +34,7 @@ public class McProgressManager implements ModInitializer {
 		McProgressManager.LOGGER.info("McProgressManager mod initialize...");
 
 		McProgressManager.CONFIG.registerConfigurables(DimensionLock.values());
+		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE);
 
 		try {
 			McProgressManager.CONFIG.load();
@@ -38,6 +43,8 @@ public class McProgressManager implements ModInitializer {
 		}
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			BorderController.INSTANCE.stop();
+
 			try {
 				McProgressManager.CONFIG.write();
 			} catch (IOException exception) {
@@ -45,8 +52,12 @@ public class McProgressManager implements ModInitializer {
 			}
 		});
 
+		ServerTickEvents.END_LEVEL_TICK.register(BorderController.INSTANCE::tick);
+
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-			DimensionLockCommand.register(dispatcher);
+			dispatcher.register(Commands.literal("mcpm")
+					.then(DimensionLockCommand.build())
+					.then(BorderControllerCommand.build()));
 		});
 	}
 

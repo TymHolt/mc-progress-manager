@@ -1,7 +1,6 @@
 package com.tymholt.progressmanager.command;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -29,12 +28,9 @@ public final class DimensionLockCommand {
     private DimensionLockCommand() {}
 
     /**
-     * Register the command. Designed to be called by the plugin class
-     * ({@link com.tymholt.progressmanager.McProgressManager}).
-     *
-     * @param dispatcher Dispatcher to register the command on. Must not be {@code null}.
+     * @return The dimension lock subcommand for {@code /mcpm}.
      */
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static LiteralArgumentBuilder<CommandSourceStack> build() {
         final LiteralArgumentBuilder<CommandSourceStack> dimlockCommand = Commands.literal("dimlock");
         dimlockCommand.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER));
         dimlockCommand.then(Commands.literal("status").executes(new StatusRunner()));
@@ -57,7 +53,7 @@ public final class DimensionLockCommand {
         }
         dimlockCommand.then(unlockSubCommand);
 
-        dispatcher.register(dimlockCommand);
+        return dimlockCommand;
     }
 
     private static class StatusRunner implements Command<CommandSourceStack> {
@@ -65,7 +61,8 @@ public final class DimensionLockCommand {
         @Override
         public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
             for (DimensionLock dimensionLock : DimensionLock.values()) {
-                final MutableComponent messageComponent = Component.literal(dimensionLock.name() + " is ");
+                final Component displayName = dimensionLock.getDisplayName();
+                final MutableComponent messageComponent = Component.empty().append(displayName).append(" is ");
                 final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
                 context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
             }
@@ -85,7 +82,7 @@ public final class DimensionLockCommand {
         @Override
         public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
             this.dimensionLock.setLocked(true);
-            final MutableComponent messageComponent = Component.literal(dimensionLock.name() + " is now ");
+            final MutableComponent messageComponent = Component.empty().append(dimensionLock.getDisplayName()).append(" is now ");
             final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
             context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
             return DimensionLockCommand.SUCCESS;
@@ -103,7 +100,8 @@ public final class DimensionLockCommand {
         @Override
         public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
             this.dimensionLock.setLocked(false);
-            final MutableComponent messageComponent = Component.literal(dimensionLock.name() + " is now ");
+            final Component displayName = dimensionLock.getDisplayName();
+            final MutableComponent messageComponent = Component.empty().append(displayName).append(" is now ");
             final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
             context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
             return DimensionLockCommand.SUCCESS;
