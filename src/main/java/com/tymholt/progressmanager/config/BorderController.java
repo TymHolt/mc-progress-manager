@@ -1,5 +1,6 @@
 package com.tymholt.progressmanager.config;
 
+import com.tymholt.progressmanager.McProgressManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -10,16 +11,79 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.StringJoiner;
 
 /**
  * Stores world border keyframes and plays them back in one world at a time.
  */
-public final class BorderController {
+public final class BorderController implements IConfigurable {
 
     public record Keyframe(int timeTicks, double x, double z, double diameter, String message) {}
 
+    public static final BorderController INSTANCE = new BorderController();
+
     private final List<Keyframe> keyframes = new ArrayList<>();
     private Playback playback;
+
+    // Only for tests
+    BorderController() {
+
+    }
+
+    @Override
+    public String getConfigKey() {
+        return "border.keyframes";
+    }
+
+    @Override
+    public String onWrite() {
+        final StringJoiner rows = new StringJoiner("\n");
+        for (Keyframe keyframe : this.keyframes) {
+            final String coordinates = keyframe.timeTicks() + "," + keyframe.x() + "," + keyframe.z() + ","
+                    + keyframe.diameter();
+            rows.add(keyframe.message() == null ? coordinates : coordinates + "," + keyframe.message());
+        }
+        return rows.toString();
+    }
+
+    @Override
+    public void onLoad(String value) {
+        this.keyframes.clear();
+        if (value == null || value.isBlank())
+            return;
+
+        final String[] rows = value.split("\n", -1);
+        for (int index = 0; index < rows.length; index++) {
+            if (rows[index].isBlank())
+                continue;
+
+            try {
+                this.keyframes.add(parseKeyframe(rows[index]));
+            } catch (IllegalArgumentException exception) {
+                McProgressManager.logError("Ignoring row " + (index + 1) + " of " + getConfigKey() + ": "
+                        + exception.getMessage());
+            }
+        }
+
+        this.keyframes.sort(Comparator.comparingInt(Keyframe::timeTicks));
+    }
+
+    private static Keyframe parseKeyframe(String row) {
+        final String[] fields = row.split(",", 5);
+        if (fields.length < 4)
+            throw new IllegalArgumentException("Expected time, X, Z and diameter");
+
+        final int timeTicks = Integer.parseInt(fields[0].strip());
+        final double x = Double.parseDouble(fields[1]);
+        final double z = Double.parseDouble(fields[2]);
+        final double diameter = Double.parseDouble(fields[3]);
+        if (timeTicks < 0 || !(Math.abs(x) <= WorldBorder.MAX_CENTER_COORDINATE)
+                || !(Math.abs(z) <= WorldBorder.MAX_CENTER_COORDINATE)
+                || !(diameter >= 1 && diameter <= WorldBorder.MAX_SIZE))
+            throw new IllegalArgumentException("Time, center or diameter is outside the allowed range");
+
+        return new Keyframe(timeTicks, x, z, diameter, fields.length == 5 ? fields[4] : null);
+    }
 
     /**
      * Add the given {@link Keyframe}.

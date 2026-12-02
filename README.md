@@ -36,4 +36,6 @@ Use `/mcpm border` to display the center and current diameter of the world borde
 - `/mcpm border start` plays the keyframes in the command source's dimension. A keyframe at `0t` applies immediately. Otherwise the current border is the starting point. The center and diameter move linearly between keyframes.
 - `/mcpm border stop` stops the active playback and holds the border at its current position and size.
 
-Only one playback can run at a time. During playback, `/mcpm border` shows the next keyframe in the active dimension. Keyframes are kept in memory, and changes made during playback take effect the next time it starts.
+Only one playback can run at a time. During playback, `/mcpm border` shows the next keyframe in the active dimension. Changes made during playback take effect the next time it starts.
+
+Keyframes are loaded from `border.keyframes` in `mc-progress-manager.properties` and saved when the server shuts down normally. The property contains one row per keyframe, separated by `\n`. Each row contains the time in ticks, X, Z, diameter, and an optional message, separated by commas. Playback starts manually after a restart.

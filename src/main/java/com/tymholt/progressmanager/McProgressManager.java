@@ -28,13 +28,13 @@ public class McProgressManager implements ModInitializer {
 	private static final boolean DEBUG_FLAG = true; // TODO Make this configurable
 	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	private static final ModConfig CONFIG = new ModConfig();
-	private final BorderController borderController = new BorderController();
 
 	@Override
 	public void onInitialize() {
 		McProgressManager.LOGGER.info("McProgressManager mod initialize...");
 
 		McProgressManager.CONFIG.registerConfigurables(DimensionLock.values());
+		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE);
 
 		try {
 			McProgressManager.CONFIG.load();
@@ -43,7 +43,8 @@ public class McProgressManager implements ModInitializer {
 		}
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			this.borderController.stop();
+			BorderController.INSTANCE.stop();
+
 			try {
 				McProgressManager.CONFIG.write();
 			} catch (IOException exception) {
@@ -51,12 +52,12 @@ public class McProgressManager implements ModInitializer {
 			}
 		});
 
-		ServerTickEvents.END_LEVEL_TICK.register(this.borderController::tick);
+		ServerTickEvents.END_LEVEL_TICK.register(BorderController.INSTANCE::tick);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			dispatcher.register(Commands.literal("mcpm")
 					.then(DimensionLockCommand.build())
-					.then(BorderControllerCommand.build(this.borderController)));
+					.then(BorderControllerCommand.build()));
 		});
 	}
 

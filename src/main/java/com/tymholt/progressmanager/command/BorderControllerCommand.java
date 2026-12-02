@@ -36,15 +36,15 @@ public final class BorderControllerCommand {
     /**
      * @return The world border subcommand for {@code /mcpm}.
      */
-    public static LiteralArgumentBuilder<CommandSourceStack> build(BorderController controller) {
+    public static LiteralArgumentBuilder<CommandSourceStack> build() {
         final double maxCenter = WorldBorder.MAX_CENTER_COORDINATE;
 
         // /mcpm border keyframe add [time] [x] [z] [diameter] [message]
         final RequiredArgumentBuilder<CommandSourceStack, Double> diameter =
                 Commands.argument("diameter", doubleArg(1, WorldBorder.MAX_SIZE))
-                        .executes(context -> addKeyframe(context, controller, null))
+                        .executes(context -> addKeyframe(context, null))
                         .then(Commands.argument("message", greedyString())
-                                .executes(context -> addKeyframe(context, controller, getString(context, "message"))));
+                                .executes(context -> addKeyframe(context, getString(context, "message"))));
         final LiteralArgumentBuilder<CommandSourceStack> add = Commands.literal("add")
                 .then(Commands.argument("time", TimeArgument.time(0))
                         .then(Commands.argument("x", doubleArg(-maxCenter, maxCenter))
@@ -56,20 +56,20 @@ public final class BorderControllerCommand {
                 .then(add)
                 .then(Commands.literal("remove")
                         .then(Commands.argument("time", TimeArgument.time(0))
-                                .executes(context -> removeKeyframes(context, controller))))
-                .then(Commands.literal("list").executes(context -> listKeyframes(context, controller)));
+                                .executes(context -> removeKeyframes(context))))
+                .then(Commands.literal("list").executes(context -> listKeyframes(context)));
 
         // /mcpm border ([...])
         return Commands.literal("border")
                 .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
-                .executes(context -> showBorder(context, controller))
+                .executes(context -> showBorder(context))
                 .then(keyframe)
-                .then(Commands.literal("start").executes(context -> startPlayback(context, controller)))
-                .then(Commands.literal("stop").executes(context -> stopPlayback(context, controller)));
+                .then(Commands.literal("start").executes(context -> startPlayback(context)))
+                .then(Commands.literal("stop").executes(context -> stopPlayback(context)));
     }
 
     // /mcpm border
-    private static int showBorder(CommandContext<CommandSourceStack> context, BorderController controller) {
+    private static int showBorder(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
         final ServerLevel level = source.getLevel();
         final ResourceKey<Level> dimension = level.dimension();
@@ -82,7 +82,7 @@ public final class BorderControllerCommand {
                 .append(String.format(": center X %.2f, Z %.2f, diameter %.2f blocks",
                         border.getCenterX(), border.getCenterZ(), border.getSize())), false);
 
-        final Keyframe nextKeyframe = controller.getNextKeyframe(level);
+        final Keyframe nextKeyframe = BorderController.INSTANCE.getNextKeyframe(level);
         if (nextKeyframe != null) {
             source.sendSuccess(() -> Component.literal(
                     "Border playback active. Next keyframe at " + nextKeyframe.timeTicks() + "t"), false);
@@ -91,57 +91,56 @@ public final class BorderControllerCommand {
     }
 
     // /mcpm border start
-    private static int startPlayback(CommandContext<CommandSourceStack> context, BorderController controller) {
+    private static int startPlayback(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
 
-        if (controller.isPlaying()) {
+        if (BorderController.INSTANCE.isPlaying()) {
             source.sendFailure(Component.literal("World border playback is already active"));
             return 0;
         }
 
-        if (controller.getKeyframes().isEmpty()) {
+        if (BorderController.INSTANCE.getKeyframes().isEmpty()) {
             source.sendFailure(Component.literal("No world border keyframes"));
             return 0;
         }
 
-        controller.start(source.getLevel());
+        BorderController.INSTANCE.start(source.getLevel());
         source.sendSuccess(() -> Component.literal("World border playback started"), false);
         return Command.SINGLE_SUCCESS;
     }
 
     // /mcpm border stop
-    private static int stopPlayback(CommandContext<CommandSourceStack> context, BorderController controller) {
+    private static int stopPlayback(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
-        controller.stop();
+        BorderController.INSTANCE.stop();
         source.sendSuccess(() -> Component.literal("World border playback stopped"), false);
         return Command.SINGLE_SUCCESS;
     }
 
     // /mcpm border keyframe add [time] [x] [z] [diameter] [message]
-    private static int addKeyframe(CommandContext<CommandSourceStack> context, BorderController controller,
-                                   String message) {
+    private static int addKeyframe(CommandContext<CommandSourceStack> context, String message) {
         final CommandSourceStack source = context.getSource();
         final Keyframe keyframe = new Keyframe(getInteger(context, "time"), getDouble(context, "x"),
                 getDouble(context, "z"), getDouble(context, "diameter"), message);
-        controller.addKeyframe(keyframe);
+        BorderController.INSTANCE.addKeyframe(keyframe);
 
         source.sendSuccess(() -> Component.literal("Added keyframe at " + keyframe.timeTicks() + "t"), false);
         return Command.SINGLE_SUCCESS;
     }
 
     // /mcpm border keyframe remove [time]
-    private static int removeKeyframes(CommandContext<CommandSourceStack> context, BorderController controller) {
+    private static int removeKeyframes(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
         final int timeTicks = getInteger(context, "time");
-        controller.removeKeyframes(timeTicks);
+        BorderController.INSTANCE.removeKeyframes(timeTicks);
         source.sendSuccess(() -> Component.literal(String.format("Removed keyframe at %dt", timeTicks)), false);
         return Command.SINGLE_SUCCESS;
     }
 
     // /mcpm border keyframe list
-    private static int listKeyframes(CommandContext<CommandSourceStack> context, BorderController controller) {
+    private static int listKeyframes(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
-        final List<Keyframe> keyframes = controller.getKeyframes();
+        final List<Keyframe> keyframes = BorderController.INSTANCE.getKeyframes();
         if (keyframes.isEmpty())
             source.sendSuccess(() -> Component.literal("No world border keyframes"), false);
 
