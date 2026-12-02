@@ -1,5 +1,6 @@
 package com.tymholt.progressmanager.config;
 
+import com.tymholt.progressmanager.config.BorderController.Keyframe;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -7,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -127,6 +129,32 @@ class ModConfigTest {
         // Test both single registration and multi-registration
         assertThrows(NullPointerException.class, () -> config.registerConfigurable(null));
         assertThrows(NullPointerException.class, () -> config.registerConfigurables(new IConfigurable[] {null}));
+    }
+
+    /**
+     * Test if keyframes with and without a message are read back in playback order.
+     */
+    @Test
+    void loadsBorderKeyframesWrittenByAnotherConfigInstance() throws IOException {
+        final Path path = temp.resolve("mod.properties");
+        final Keyframe first = new Keyframe(0, 0, 0, 4000, null);
+        final Keyframe second = new Keyframe(12000, 500, -200, 2000, "Grenze schrumpft, Achtung!");
+        final Keyframe third = new Keyframe(12000, 500, -200, 1000, "Pfad: A\\B");
+
+        final BorderController writtenController = new BorderController();
+        writtenController.addKeyframe(second);
+        writtenController.addKeyframe(first);
+        writtenController.addKeyframe(third);
+        final ModConfig writtenConfig = new ModConfig(path);
+        writtenConfig.registerConfigurable(writtenController);
+        writtenConfig.write();
+
+        final BorderController loadedController = new BorderController();
+        final ModConfig loadedConfig = new ModConfig(path);
+        loadedConfig.registerConfigurable(loadedController);
+        loadedConfig.load();
+
+        assertEquals(List.of(first, second, third), loadedController.getKeyframes());
     }
 
     private static final class ValueConfigurable implements IConfigurable {
