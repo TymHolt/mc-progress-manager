@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.border.WorldBorder;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -24,6 +25,7 @@ public final class BorderController implements IConfigurable {
 
     private final List<Keyframe> keyframes = new ArrayList<>();
     private Playback playback;
+    private ScheduledStart scheduledStart;
 
     // Only for tests
     BorderController() {
@@ -110,6 +112,29 @@ public final class BorderController implements IConfigurable {
         return this.playback != null;
     }
 
+    /**
+     * Schedule the world border start for a given time.
+     *
+     * @param level The dimension the playback is in.
+     * @param time The time to start at.
+     */
+    public void scheduleStart(ServerLevel level, Instant time) {
+        this.scheduledStart = new ScheduledStart(level, time);
+    }
+
+    /**
+     * Return the scheduled start time for a given dimension. {@code null} if there is none.
+     *
+     * @param level The dimension.
+     * @return The scheduled start time for a given dimension. {@code null} if there is none.
+     */
+    public Instant getScheduledStart(ServerLevel level) {
+        if (this.scheduledStart == null || this.scheduledStart.level() != level)
+            return null;
+
+        return this.scheduledStart.time();
+    }
+
     /** @return The next {@link Keyframe}, {@code null} if there is none. */
     public Keyframe getNextKeyframe(ServerLevel level) {
         if (this.playback == null || this.playback.level != level)
@@ -128,6 +153,7 @@ public final class BorderController implements IConfigurable {
         if (isPlaying() || this.keyframes.isEmpty())
             return;
 
+        this.scheduledStart = null;
         final WorldBorder border = level.getWorldBorder();
         final Map<Integer, Keyframe> framesByTime = new LinkedHashMap<>();
         framesByTime.put(0, new Keyframe(0, border.getCenterX(), border.getCenterZ(), border.getSize(), null));
@@ -145,8 +171,9 @@ public final class BorderController implements IConfigurable {
         announceKeyframe(level, first);
     }
 
-    /** Stop the current playback, if one is running */
+    /** Stop the current playback and cancel any scheduled start. */
     public void stop() {
+        this.scheduledStart = null;
         if (this.playback == null)
             return;
 
@@ -156,12 +183,15 @@ public final class BorderController implements IConfigurable {
     }
 
     /**
-     * Start a playback in the given {@link ServerLevel}. Does nothing if a playback is already playing or if no
-     * keyframes exist.
-     *
-     * @param level The level to start the playback in. Must not be {@code null}.
+     * Start due playback and advance the sequence in the given level.
      */
     public void tick(ServerLevel level) {
+        final Instant scheduledTime = getScheduledStart(level);
+        if (scheduledTime != null && !Instant.now().isBefore(scheduledTime)) {
+            this.scheduledStart = null;
+            start(level);
+        }
+
         if (this.playback == null || this.playback.level != level || !level.tickRateManager().runsNormally())
             return;
 
@@ -222,4 +252,6 @@ public final class BorderController implements IConfigurable {
             this.frames = frames;
         }
     }
+
+    private record ScheduledStart(ServerLevel level, Instant time) {}
 }
