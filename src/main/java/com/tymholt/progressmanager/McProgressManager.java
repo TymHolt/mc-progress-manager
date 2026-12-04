@@ -35,6 +35,7 @@ public class McProgressManager implements ModInitializer {
 
 		McProgressManager.CONFIG.registerConfigurables(DimensionLock.values());
 		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE);
+		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE.getScheduledStartConfig());
 
 		try {
 			McProgressManager.CONFIG.load();
@@ -43,7 +44,7 @@ public class McProgressManager implements ModInitializer {
 		}
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			BorderController.INSTANCE.stop();
+			BorderController.INSTANCE.stopPlayback();
 
 			try {
 				McProgressManager.CONFIG.write();

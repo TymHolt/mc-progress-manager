@@ -1,6 +1,7 @@
 package com.tymholt.progressmanager.config;
 
 import com.tymholt.progressmanager.config.BorderController.Keyframe;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -8,10 +9,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -155,6 +158,37 @@ class ModConfigTest {
         loadedConfig.load();
 
         assertEquals(List.of(first, second, third), loadedController.getKeyframes());
+    }
+
+    /**
+     * Test if stopping playback for shutdown preserves the scheduled time and dimension.
+     */
+    @Test
+    void loadsScheduledBorderStartAfterShutdown() throws IOException {
+        final Path path = temp.resolve("mod.properties");
+        final Identifier dimension = Identifier.parse("minecraft:the_nether");
+        final Instant time = Instant.parse("2026-12-12T19:00:00Z");
+
+        final BorderController writtenController = new BorderController();
+        writtenController.scheduleStart(dimension, time);
+        writtenController.stopPlayback();
+        final ModConfig writtenConfig = new ModConfig(path);
+        writtenConfig.registerConfigurable(writtenController.getScheduledStartConfig());
+        writtenConfig.write();
+
+        final BorderController loadedController = new BorderController();
+        final ModConfig loadedConfig = new ModConfig(path);
+        loadedConfig.registerConfigurable(loadedController.getScheduledStartConfig());
+        loadedConfig.load();
+
+        assertEquals(time, loadedController.getScheduledStart(dimension));
+        assertNull(loadedController.getScheduledStart(Identifier.parse("minecraft:overworld")));
+
+        writtenController.stop();
+        writtenConfig.write();
+        loadedConfig.load();
+
+        assertNull(loadedController.getScheduledStart(dimension));
     }
 
     private static final class ValueConfigurable implements IConfigurable {

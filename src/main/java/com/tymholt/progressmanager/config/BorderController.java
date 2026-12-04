@@ -2,11 +2,13 @@ package com.tymholt.progressmanager.config;
 
 import com.tymholt.progressmanager.McProgressManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.border.WorldBorder;
 
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -24,8 +26,8 @@ public final class BorderController implements IConfigurable {
     public static final BorderController INSTANCE = new BorderController();
 
     private final List<Keyframe> keyframes = new ArrayList<>();
+    private final ScheduledStartConfig scheduledStartConfig = new ScheduledStartConfig();
     private Playback playback;
-    private ScheduledStart scheduledStart;
 
     // Only for tests
     BorderController() {
@@ -115,24 +117,32 @@ public final class BorderController implements IConfigurable {
     /**
      * Schedule the world border start for a given time.
      *
-     * @param level The dimension the playback is in.
+     * @param dimension The identifier of the dimension to play back in.
      * @param time The time to start at.
      */
-    public void scheduleStart(ServerLevel level, Instant time) {
-        this.scheduledStart = new ScheduledStart(level, time);
+    public void scheduleStart(Identifier dimension, Instant time) {
+        this.scheduledStartConfig.pending = new ScheduledStart(dimension, time);
     }
 
     /**
      * Return the scheduled start time for a given dimension. {@code null} if there is none.
      *
-     * @param level The dimension.
+     * @param dimension The identifier of the dimension.
      * @return The scheduled start time for a given dimension. {@code null} if there is none.
      */
-    public Instant getScheduledStart(ServerLevel level) {
-        if (this.scheduledStart == null || this.scheduledStart.level() != level)
+    public Instant getScheduledStart(Identifier dimension) {
+        final ScheduledStart pending = this.scheduledStartConfig.pending;
+        if (pending == null || !pending.dimension().equals(dimension))
             return null;
 
-        return this.scheduledStart.time();
+        return pending.time();
+    }
+
+    /**
+     * @return The {@link IConfigurable} for the scheduled start.
+     */
+    public IConfigurable getScheduledStartConfig() {
+        return this.scheduledStartConfig;
     }
 
     /** @return The next {@link Keyframe}, {@code null} if there is none. */
@@ -153,7 +163,7 @@ public final class BorderController implements IConfigurable {
         if (isPlaying() || this.keyframes.isEmpty())
             return;
 
-        this.scheduledStart = null;
+        this.scheduledStartConfig.pending = null;
         final WorldBorder border = level.getWorldBorder();
         final Map<Integer, Keyframe> framesByTime = new LinkedHashMap<>();
         framesByTime.put(0, new Keyframe(0, border.getCenterX(), border.getCenterZ(), border.getSize(), null));
@@ -173,7 +183,12 @@ public final class BorderController implements IConfigurable {
 
     /** Stop the current playback and cancel any scheduled start. */
     public void stop() {
-        this.scheduledStart = null;
+        this.scheduledStartConfig.pending = null;
+        stopPlayback();
+    }
+
+    /** Stop active playback while preserving a pending start. */
+    public void stopPlayback() {
         if (this.playback == null)
             return;
 
@@ -186,9 +201,9 @@ public final class BorderController implements IConfigurable {
      * Start due playback and advance the sequence in the given level.
      */
     public void tick(ServerLevel level) {
-        final Instant scheduledTime = getScheduledStart(level);
+        final Instant scheduledTime = getScheduledStart(level.dimension().identifier());
         if (scheduledTime != null && !Instant.now().isBefore(scheduledTime)) {
-            this.scheduledStart = null;
+            this.scheduledStartConfig.pending = null;
             start(level);
         }
 
@@ -253,5 +268,43 @@ public final class BorderController implements IConfigurable {
         }
     }
 
-    private record ScheduledStart(ServerLevel level, Instant time) {}
+    private record ScheduledStart(Identifier dimension, Instant time) {}
+
+    private static final class ScheduledStartConfig implements IConfigurable {
+
+        private ScheduledStart pending;
+
+        @Override
+        public String getConfigKey() {
+            return "border.scheduledStart";
+        }
+
+        @Override
+        public String onWrite() {
+            if (this.pending == null)
+                return "";
+
+            return this.pending.time() + "," + this.pending.dimension();
+        }
+
+        @Override
+        public void onLoad(String value) {
+            this.pending = null;
+            if (value == null || value.isBlank())
+                return;
+
+            final String[] fields = value.split(",", 2);
+            final Identifier dimension = fields.length == 2 ? Identifier.tryParse(fields[1].strip()) : null;
+            if (dimension != null) {
+                try {
+                    this.pending = new ScheduledStart(dimension, Instant.parse(fields[0].strip()));
+                    return;
+                } catch (DateTimeParseException ignored) {
+                    // Report the invalid configuration value below.
+                }
+            }
+
+            McProgressManager.logError("Invalid " + getConfigKey() + ": expected a UTC timestamp and dimension");
+        }
+    }
 }

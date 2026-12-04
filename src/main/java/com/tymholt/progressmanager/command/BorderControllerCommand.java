@@ -107,7 +107,8 @@ public final class BorderControllerCommand {
             source.sendSuccess(() -> Component.literal(
                     "Border playback active. Next keyframe at " + nextKeyframe.timeTicks() + "t"), false);
         }
-        final Instant scheduledStart = BorderController.INSTANCE.getScheduledStart(level);
+
+        final Instant scheduledStart = BorderController.INSTANCE.getScheduledStart(dimension.identifier());
         if (scheduledStart != null)
             source.sendSuccess(() -> Component.literal(scheduledStartMessage(scheduledStart)), false);
         return Command.SINGLE_SUCCESS;
@@ -140,7 +141,7 @@ public final class BorderControllerCommand {
             }
 
             final Instant scheduledStart = nextStartTime(Instant.now(), time);
-            BorderController.INSTANCE.scheduleStart(source.getLevel(), scheduledStart);
+            BorderController.INSTANCE.scheduleStart(source.getLevel().dimension().identifier(), scheduledStart);
             source.sendSuccess(() -> Component.literal(scheduledStartMessage(scheduledStart)), false);
         }
         return Command.SINGLE_SUCCESS;
