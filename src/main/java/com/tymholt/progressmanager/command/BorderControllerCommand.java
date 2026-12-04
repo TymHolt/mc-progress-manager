@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.config.BorderController;
 import com.tymholt.progressmanager.config.BorderController.Keyframe;
 import com.tymholt.progressmanager.config.DimensionLock;
@@ -55,7 +56,10 @@ public final class BorderControllerCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
         final double maxCenter = WorldBorder.MAX_CENTER_COORDINATE;
 
-        // /mcpm border keyframe add [time] [x] [z] [diameter] [message]
+        // -------------------------------------------------------------------------------------------------------------
+        // /mcpm border keyframe ...
+        final LiteralArgumentBuilder<CommandSourceStack> keyframeSubCmd = Commands.literal("keyframe");
+
         final RequiredArgumentBuilder<CommandSourceStack, Double> diameter =
                 Commands.argument("diameter", doubleArg(1, WorldBorder.MAX_SIZE))
                         .executes(context -> addKeyframe(context, null))
@@ -67,26 +71,33 @@ public final class BorderControllerCommand {
                                 .then(Commands.argument("z", doubleArg(-maxCenter, maxCenter))
                                         .then(diameter))));
 
-        // /mcpm border keyframe remove [time]
-        // /mcpm border keyframe list
-        final LiteralArgumentBuilder<CommandSourceStack> keyframe = Commands.literal("keyframe")
-                .then(add)
-                .then(Commands.literal("remove")
-                        .then(Commands.argument("time", TimeArgument.time(0))
-                                .executes(BorderControllerCommand::removeKeyframes)))
-                .then(Commands.literal("list").executes(BorderControllerCommand::listKeyframes));
+        keyframeSubCmd.then(add);
+        keyframeSubCmd.then(Commands.literal("list").executes(BorderControllerCommand::listKeyframes));
+        keyframeSubCmd.then(Commands.literal("remove")
+                .then(Commands.argument("time", TimeArgument.time(0))
+                        .executes(BorderControllerCommand::removeKeyframes)));
 
-        // /mcpm border start ([HH:mm])
+        // -------------------------------------------------------------------------------------------------------------
+        // /mcpm border start ...
+        final LiteralArgumentBuilder<CommandSourceStack> startSubCmd = Commands.literal("start");
+        startSubCmd.executes(context -> startPlayback(context, null))
+                .then(Commands.argument("startTime", greedyString())
+                        .executes(context -> startPlayback(context, getString(context, "startTime"))));
+
+        // -------------------------------------------------------------------------------------------------------------
         // /mcpm border stop
-        return Commands.literal("border")
-                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
-                .executes(BorderControllerCommand::showBorder)
-                .then(keyframe)
-                .then(Commands.literal("start")
-                        .executes(context -> startPlayback(context, null))
-                        .then(Commands.argument("startTime", greedyString())
-                                .executes(context -> startPlayback(context, getString(context, "startTime")))))
-                .then(Commands.literal("stop").executes(context -> stopPlayback(context)));
+        final LiteralArgumentBuilder<CommandSourceStack> stopSubCmd = Commands.literal("stop");
+        stopSubCmd.executes(BorderControllerCommand::stopPlayback);
+
+        // -------------------------------------------------------------------------------------------------------------
+        // /mcpm border ...
+        final LiteralArgumentBuilder<CommandSourceStack> borderCmd = Commands.literal("border");
+        borderCmd.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER));
+        borderCmd.executes(BorderControllerCommand::showBorder);
+        borderCmd.then(keyframeSubCmd);
+        borderCmd.then(startSubCmd);
+        borderCmd.then(stopSubCmd);
+        return borderCmd;
     }
 
     // /mcpm border
@@ -143,6 +154,7 @@ public final class BorderControllerCommand {
             final Instant scheduledStart = nextStartTime(Instant.now(), time);
             BorderController.INSTANCE.scheduleStart(source.getLevel().dimension().identifier(), scheduledStart);
             source.sendSuccess(() -> Component.literal(scheduledStartMessage(scheduledStart)), false);
+            McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -178,6 +190,7 @@ public final class BorderControllerCommand {
         BorderController.INSTANCE.addKeyframe(keyframe);
 
         source.sendSuccess(() -> Component.literal("Added keyframe at " + keyframe.timeTicks() + "t"), false);
+        McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
         return Command.SINGLE_SUCCESS;
     }
 
@@ -187,6 +200,7 @@ public final class BorderControllerCommand {
         final int timeTicks = getInteger(context, "time");
         BorderController.INSTANCE.removeKeyframes(timeTicks);
         source.sendSuccess(() -> Component.literal(String.format("Removed keyframe at %dt", timeTicks)), false);
+        McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
         return Command.SINGLE_SUCCESS;
     }
 

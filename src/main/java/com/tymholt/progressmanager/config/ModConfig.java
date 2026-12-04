@@ -1,6 +1,10 @@
 package com.tymholt.progressmanager.config;
 
+import com.tymholt.progressmanager.McProgressManager;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -124,6 +128,26 @@ public final class ModConfig {
 
         try (OutputStream outputStream = Files.newOutputStream(this.path)) {
             this.properties.store(outputStream, "mc-progress-manager configuration");
+        }
+    }
+
+    /**
+     * Try writing this config using {@link #write()}. In case of failure, the error is logged and the given source
+     * informed.
+     *
+     * @param source The source of the action (probably a player). Must not be {@code null}.
+     */
+    public void tryWriteAfterAction(CommandSourceStack source) {
+        try {
+            write();
+        } catch (IOException exception) {
+            final String errorMessage = "Exception while writing config: " + exception.getMessage();
+            McProgressManager.logError(errorMessage);
+
+            if (McProgressManager.inDebugMode())
+                exception.printStackTrace();
+
+            source.sendFailure(Component.literal(errorMessage));
         }
     }
 }

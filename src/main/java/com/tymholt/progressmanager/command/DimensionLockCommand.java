@@ -3,7 +3,7 @@ package com.tymholt.progressmanager.command;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.config.DimensionLock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -17,14 +17,6 @@ import net.minecraft.server.permissions.Permissions;
  */
 public final class DimensionLockCommand {
 
-    private static final MutableComponent LOCKED = Component.literal("LOCKED").withStyle(ChatFormatting.RED);
-    private static final MutableComponent UNLOCKED = Component.literal("UNLOCKED").withStyle(ChatFormatting.GREEN);
-    private static final int SUCCESS = 1;
-
-    private static MutableComponent getStatusComponent(boolean locked) {
-        return locked ? DimensionLockCommand.LOCKED : DimensionLockCommand.UNLOCKED;
-    }
-
     private DimensionLockCommand() {}
 
     /**
@@ -33,13 +25,13 @@ public final class DimensionLockCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> build() {
         final LiteralArgumentBuilder<CommandSourceStack> dimlockCommand = Commands.literal("dimlock");
         dimlockCommand.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER));
-        dimlockCommand.then(Commands.literal("status").executes(new StatusRunner()));
+        dimlockCommand.then(Commands.literal("status").executes(DimensionLockCommand::showStatus));
 
         final LiteralArgumentBuilder<CommandSourceStack> lockSubCommand = Commands.literal("lock");
         for (DimensionLock dimensionLock : DimensionLock.values()) {
             final String name = dimensionLock.name().toLowerCase();
             final LiteralArgumentBuilder<CommandSourceStack> dimensionLiteral = Commands.literal(name);
-            dimensionLiteral.executes(new LockRunner(dimensionLock));
+            dimensionLiteral.executes(context -> setLockState(context, dimensionLock, true));
             lockSubCommand.then(dimensionLiteral);
         }
         dimlockCommand.then(lockSubCommand);
@@ -48,7 +40,7 @@ public final class DimensionLockCommand {
         for (DimensionLock dimensionLock : DimensionLock.values()) {
             final String name = dimensionLock.name().toLowerCase();
             final LiteralArgumentBuilder<CommandSourceStack> dimensionLiteral = Commands.literal(name);
-            dimensionLiteral.executes(new UnlockRunner(dimensionLock));
+            dimensionLiteral.executes(context -> setLockState(context, dimensionLock, false));
             unlockSubCommand.then(dimensionLiteral);
         }
         dimlockCommand.then(unlockSubCommand);
@@ -56,55 +48,27 @@ public final class DimensionLockCommand {
         return dimlockCommand;
     }
 
-    private static class StatusRunner implements Command<CommandSourceStack> {
+    private static int showStatus(CommandContext<CommandSourceStack> context) {
+        for (DimensionLock dimensionLock : DimensionLock.values())
+            context.getSource().sendSuccess(() -> getStatusMessageComponent(dimensionLock), false);
 
-        @Override
-        public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-            for (DimensionLock dimensionLock : DimensionLock.values()) {
-                final Component displayName = dimensionLock.getDisplayName();
-                final MutableComponent messageComponent = Component.empty().append(displayName).append(" is ");
-                final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
-                context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
-            }
-
-            return DimensionLockCommand.SUCCESS;
-        }
+        return Command.SINGLE_SUCCESS;
     }
 
-    private static class LockRunner implements Command<CommandSourceStack> {
-
-        private final DimensionLock dimensionLock;
-
-        LockRunner(DimensionLock dimensionLock) {
-            this.dimensionLock = dimensionLock;
-        }
-
-        @Override
-        public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-            this.dimensionLock.setLocked(true);
-            final MutableComponent messageComponent = Component.empty().append(dimensionLock.getDisplayName()).append(" is now ");
-            final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
-            context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
-            return DimensionLockCommand.SUCCESS;
-        }
+    private static int setLockState(CommandContext<CommandSourceStack> context, DimensionLock dimensionLock,
+                                  boolean lockState) {
+        dimensionLock.setLocked(lockState);
+        context.getSource().sendSuccess(() -> getStatusMessageComponent(dimensionLock), false);
+        McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
+        return Command.SINGLE_SUCCESS;
     }
 
-    private static class UnlockRunner implements Command<CommandSourceStack> {
-
-        private final DimensionLock dimensionLock;
-
-        UnlockRunner(DimensionLock dimensionLock) {
-            this.dimensionLock = dimensionLock;
-        }
-
-        @Override
-        public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-            this.dimensionLock.setLocked(false);
-            final Component displayName = dimensionLock.getDisplayName();
-            final MutableComponent messageComponent = Component.empty().append(displayName).append(" is now ");
-            final MutableComponent stateComponent = getStatusComponent(dimensionLock.isLocked());
-            context.getSource().sendSuccess(() -> messageComponent.append(stateComponent), false);
-            return DimensionLockCommand.SUCCESS;
-        }
+    private static MutableComponent getStatusMessageComponent(DimensionLock dimensionLock) {
+        final Component displayName = dimensionLock.getDisplayName();
+        final MutableComponent messageComponent = Component.empty().append(displayName).append(" is ");
+        final Component stateComponent = dimensionLock.isLocked()
+                ? Component.literal("LOCKED").withStyle(ChatFormatting.RED)
+                : Component.literal("UNLOCKED").withStyle(ChatFormatting.GREEN);
+        return messageComponent.append(stateComponent);
     }
 }
