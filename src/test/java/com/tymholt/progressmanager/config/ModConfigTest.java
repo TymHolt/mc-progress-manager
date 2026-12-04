@@ -4,6 +4,8 @@ import com.tymholt.progressmanager.config.BorderController.Keyframe;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -61,6 +63,47 @@ class ModConfigTest {
             configPropertiesFile.load(inputStream);
         }
         assertEquals("false", configPropertiesFile.getProperty(setting.getConfigKey()));
+        assertEquals("1", configPropertiesFile.getProperty("config.version"));
+    }
+
+    /**
+     * Test if an existing config without a version is accepted and receives a version when saved.
+     */
+    @Test
+    void loadsUnversionedConfigAsFormatOne() throws IOException {
+        final Path path = temp.resolve("mod.properties");
+        Files.writeString(path, "test.key=stored\n");
+        final ValueConfigurable setting = new ValueConfigurable("test.key", "default");
+        final ModConfig config = new ModConfig(path);
+        config.registerConfigurable(setting);
+
+        config.load();
+        config.write();
+
+        final Properties savedProperties = new Properties();
+        try (InputStream inputStream = Files.newInputStream(path)) {
+            savedProperties.load(inputStream);
+        }
+        assertEquals("stored", setting.onWrite());
+        assertEquals("1", savedProperties.getProperty("config.version"));
+    }
+
+    /**
+     * Test if an unsupported version is rejected before applying any config values.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "2", "invalid", ""})
+    void rejectsUnsupportedConfigVersion(String version) throws IOException {
+        final Path path = temp.resolve("mod.properties");
+        final String contents = "config.version=" + version + "\ntest.key=stored\n";
+        Files.writeString(path, contents);
+        final ValueConfigurable setting = new ValueConfigurable("test.key", "default");
+        final ModConfig config = new ModConfig(path);
+        config.registerConfigurable(setting);
+
+        assertThrows(IllegalStateException.class, config::load);
+        assertEquals("default", setting.onWrite());
+        assertEquals(contents, Files.readString(path));
     }
 
     /**
