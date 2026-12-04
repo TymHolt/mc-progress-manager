@@ -18,7 +18,17 @@ import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
+import java.util.Locale;
 
 import static com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg;
 import static com.mojang.brigadier.arguments.DoubleArgumentType.getDouble;
@@ -30,6 +40,12 @@ import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
  * The command for displaying world border information and managing keyframes.
  */
 public final class BorderControllerCommand {
+
+    private static final ZoneId START_ZONE = ZoneId.of("Europe/Berlin");
+    private static final DateTimeFormatter START_TIME_FORMAT =
+            DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT).withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter START_DISPLAY_FORMAT =
+            DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm", Locale.ROOT).withZone(START_ZONE);
 
     private BorderControllerCommand() {}
 
@@ -51,20 +67,25 @@ public final class BorderControllerCommand {
                                 .then(Commands.argument("z", doubleArg(-maxCenter, maxCenter))
                                         .then(diameter))));
 
-        // /mcpm border keyframe [add/list/remove] ([...])
+        // /mcpm border keyframe remove [time]
+        // /mcpm border keyframe list
         final LiteralArgumentBuilder<CommandSourceStack> keyframe = Commands.literal("keyframe")
                 .then(add)
                 .then(Commands.literal("remove")
                         .then(Commands.argument("time", TimeArgument.time(0))
-                                .executes(context -> removeKeyframes(context))))
-                .then(Commands.literal("list").executes(context -> listKeyframes(context)));
+                                .executes(BorderControllerCommand::removeKeyframes)))
+                .then(Commands.literal("list").executes(BorderControllerCommand::listKeyframes));
 
-        // /mcpm border ([...])
+        // /mcpm border start ([HH:mm])
+        // /mcpm border stop
         return Commands.literal("border")
                 .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
-                .executes(context -> showBorder(context))
+                .executes(BorderControllerCommand::showBorder)
                 .then(keyframe)
-                .then(Commands.literal("start").executes(context -> startPlayback(context)))
+                .then(Commands.literal("start")
+                        .executes(context -> startPlayback(context, null))
+                        .then(Commands.argument("startTime", greedyString())
+                                .executes(context -> startPlayback(context, getString(context, "startTime")))))
                 .then(Commands.literal("stop").executes(context -> stopPlayback(context)));
     }
 
@@ -76,9 +97,8 @@ public final class BorderControllerCommand {
         final WorldBorder border = level.getWorldBorder();
 
         final MutableComponent dimensionNameLiteral = Component.literal(dimension.identifier().toString());
-        final MutableComponent dimensionDisplayName = dimensionNameLiteral.withStyle(DimensionLock.getTextColor(dimension));
         source.sendSuccess(() -> Component.literal("World border in ")
-                .append(dimensionDisplayName)
+                .append(dimensionNameLiteral.withStyle(DimensionLock.getTextColor(dimension)))
                 .append(String.format(": center X %.2f, Z %.2f, diameter %.2f blocks",
                         border.getCenterX(), border.getCenterZ(), border.getSize())), false);
 
@@ -87,11 +107,15 @@ public final class BorderControllerCommand {
             source.sendSuccess(() -> Component.literal(
                     "Border playback active. Next keyframe at " + nextKeyframe.timeTicks() + "t"), false);
         }
+
+        final Instant scheduledStart = BorderController.INSTANCE.getScheduledStart(dimension.identifier());
+        if (scheduledStart != null)
+            source.sendSuccess(() -> Component.literal(scheduledStartMessage(scheduledStart)), false);
         return Command.SINGLE_SUCCESS;
     }
 
-    // /mcpm border start
-    private static int startPlayback(CommandContext<CommandSourceStack> context) {
+    // /mcpm border start [HH:mm]
+    private static int startPlayback(CommandContext<CommandSourceStack> context, String startTime) {
         final CommandSourceStack source = context.getSource();
 
         if (BorderController.INSTANCE.isPlaying()) {
@@ -104,16 +128,45 @@ public final class BorderControllerCommand {
             return 0;
         }
 
-        BorderController.INSTANCE.start(source.getLevel());
-        source.sendSuccess(() -> Component.literal("World border playback started"), false);
+        if (startTime == null) {
+            BorderController.INSTANCE.start(source.getLevel());
+            source.sendSuccess(() -> Component.literal("World border playback started"), false);
+        } else {
+            final LocalTime time;
+            try {
+                time = LocalTime.parse(startTime.strip(), START_TIME_FORMAT);
+            } catch (DateTimeParseException exception) {
+                source.sendFailure(Component.literal("Expected time format HH:mm"));
+                return 0;
+            }
+
+            final Instant scheduledStart = nextStartTime(Instant.now(), time);
+            BorderController.INSTANCE.scheduleStart(source.getLevel().dimension().identifier(), scheduledStart);
+            source.sendSuccess(() -> Component.literal(scheduledStartMessage(scheduledStart)), false);
+        }
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static Instant nextStartTime(Instant now, LocalTime time) {
+        for (LocalDate day = now.atZone(START_ZONE).toLocalDate(); ; day = day.plusDays(1)) {
+            final LocalDateTime dateTime = day.atTime(time);
+            for (ZoneOffset offset : START_ZONE.getRules().getValidOffsets(dateTime)) {
+                final Instant candidate = dateTime.toInstant(offset);
+                if (candidate.isAfter(now))
+                    return candidate;
+            }
+        }
+    }
+
+    private static String scheduledStartMessage(Instant time) {
+        return "World border playback scheduled for " + START_DISPLAY_FORMAT.format(time) + " (" + START_ZONE + ")";
     }
 
     // /mcpm border stop
     private static int stopPlayback(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
         BorderController.INSTANCE.stop();
-        source.sendSuccess(() -> Component.literal("World border playback stopped"), false);
+        source.sendSuccess(() -> Component.literal("World border playback and scheduled start stopped"), false);
         return Command.SINGLE_SUCCESS;
     }
 

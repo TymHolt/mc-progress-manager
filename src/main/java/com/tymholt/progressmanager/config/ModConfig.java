@@ -18,8 +18,12 @@ import java.util.Properties;
  */
 public final class ModConfig {
 
+    private static final String VERSION_KEY = "config.version";
+    private static final int UNVERSIONED_FORMAT = 1;
+    private static final int CURRENT_FORMAT = 1;
+
     private final Path path;
-    private final Properties properties = new Properties();
+    private Properties properties = new Properties();
     private final List<IConfigurable> configurables = new ArrayList<>();
 
     /** Only for tests (ModConfigTests.java) */
@@ -67,19 +71,38 @@ public final class ModConfig {
      * Load all values from the file system, or write the current values if the file is missing.
      *
      * @throws IOException If an IO error occurs.
+     * @throws IllegalStateException If the file uses an invalid or unsupported config version.
      */
     public void load() throws IOException {
+        final Properties properties = new Properties();
         try (InputStream input = Files.newInputStream(this.path)) {
-            this.properties.load(input);
+            properties.load(input);
         } catch (NoSuchFileException exception) {
             write();
             return;
         }
 
+        checkFormatVersion(properties);
+        this.properties = properties;
         for (IConfigurable configurable : this.configurables) {
             final String value = this.properties.getProperty(configurable.getConfigKey());
             configurable.onLoad(value);
         }
+    }
+
+    private void checkFormatVersion(Properties properties) {
+        final String value = properties.getProperty(VERSION_KEY, Integer.toString(UNVERSIONED_FORMAT));
+        final int version;
+        try {
+            version = Integer.parseInt(value.strip());
+        } catch (NumberFormatException exception) {
+            throw new IllegalStateException("Invalid " + VERSION_KEY + " in " + this.path
+                    + ". Expected an integer, found '" + value + "'.", exception);
+        }
+
+        if (version != CURRENT_FORMAT)
+            throw new IllegalStateException("Unsupported " + VERSION_KEY + " " + version + " in " + this.path
+                    + ". This mod supports config format " + CURRENT_FORMAT + ".");
     }
 
     /**
@@ -92,6 +115,7 @@ public final class ModConfig {
             final String value = configurable.onWrite();
             this.properties.setProperty(configurable.getConfigKey(), value);
         }
+        this.properties.setProperty(VERSION_KEY, Integer.toString(CURRENT_FORMAT));
 
         // Config directory path exists?
         final Path directory = this.path.getParent();
