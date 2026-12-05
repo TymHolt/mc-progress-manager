@@ -2,7 +2,6 @@ package com.tymholt.progressmanager.config;
 
 import com.tymholt.progressmanager.McProgressManager;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 

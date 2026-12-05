@@ -1,5 +1,6 @@
 package com.tymholt.progressmanager.mixin;
 
+import com.tymholt.progressmanager.config.Dimension;
 import com.tymholt.progressmanager.config.DimensionLock;
 import com.tymholt.progressmanager.McProgressManager;
 import net.minecraft.network.chat.Component;
@@ -28,17 +29,15 @@ public abstract class ServerPlayerMixin {
     private void mcprogressmanager$blockLockedDimensions(TeleportTransition transition,
                                                    CallbackInfoReturnable<ServerPlayer> result) {
         final ServerPlayer player = (ServerPlayer) (Object) this;
-        final String playerName = player.getGameProfile().name();
-        final ResourceKey<Level> dimension = transition.newLevel().dimension();
-        final String dimensionName = DimensionLock.getDimensionName(dimension);
+        final ResourceKey<Level> level = transition.newLevel().dimension();
+        final Dimension dimension = Dimension.getDimensionForLevel(level);
 
-        if (DimensionLock.isDimensionLocked(dimension)) {
-            player.sendSystemMessage(Component.empty()
-                    .append(Component.literal(dimensionName).withStyle(DimensionLock.getTextColor(dimension)))
+        if (dimension != null && DimensionLock.isLocked(dimension)) {
+            player.sendSystemMessage(Component.empty().append( dimension.getDisplayName())
                     .append(" is currently locked"));
-            McProgressManager.logDebug(String.format("%s stopped from teleporting to %s", playerName, dimensionName));
-            result.setReturnValue(null); // Returns
-        } else
-            McProgressManager.logDebug(String.format("%s teleporting to %s", playerName, dimensionName));
+            McProgressManager.logInfo(String.format("%s stopped from teleporting to %s", player.getGameProfile().name(),
+                    level.identifier().toString()));
+            result.setReturnValue(null); // <- Returns
+        }
     }
 }

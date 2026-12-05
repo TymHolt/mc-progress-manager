@@ -33,7 +33,7 @@ public class McProgressManager implements ModInitializer {
 	public void onInitialize() {
 		McProgressManager.LOGGER.info("McProgressManager mod initialize...");
 
-		McProgressManager.CONFIG.registerConfigurables(DimensionLock.values());
+		McProgressManager.CONFIG.registerConfigurables(DimensionLock.getAll());
 		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE);
 		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE.getScheduledStartConfig());
 

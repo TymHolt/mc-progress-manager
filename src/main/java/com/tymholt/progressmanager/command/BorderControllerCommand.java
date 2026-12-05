@@ -7,12 +7,11 @@ import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.config.BorderController;
 import com.tymholt.progressmanager.config.BorderController.Keyframe;
-import com.tymholt.progressmanager.config.DimensionLock;
+import com.tymholt.progressmanager.config.Dimension;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permissions;
@@ -103,23 +102,27 @@ public final class BorderControllerCommand {
     // /mcpm border
     private static int showBorder(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
-        final ServerLevel level = source.getLevel();
-        final ResourceKey<Level> dimension = level.dimension();
-        final WorldBorder border = level.getWorldBorder();
+        final ServerLevel serverLevel = source.getLevel();
+        final ResourceKey<Level> level = serverLevel.dimension();
+        final WorldBorder border = serverLevel.getWorldBorder();
+        final Dimension dimension = Dimension.getDimensionForLevel(level);
+        final Component dimensionNameLiteral;
+        if (dimension != null)
+            dimensionNameLiteral = dimension.getDisplayName();
+        else
+            dimensionNameLiteral = Component.literal(level.identifier().toString());
 
-        final MutableComponent dimensionNameLiteral = Component.literal(dimension.identifier().toString());
-        source.sendSuccess(() -> Component.literal("World border in ")
-                .append(dimensionNameLiteral.withStyle(DimensionLock.getTextColor(dimension)))
+        source.sendSuccess(() -> Component.literal("World border in ").append(dimensionNameLiteral)
                 .append(String.format(": center X %.2f, Z %.2f, diameter %.2f blocks",
                         border.getCenterX(), border.getCenterZ(), border.getSize())), false);
 
-        final Keyframe nextKeyframe = BorderController.INSTANCE.getNextKeyframe(level);
+        final Keyframe nextKeyframe = BorderController.INSTANCE.getNextKeyframe(serverLevel);
         if (nextKeyframe != null) {
             source.sendSuccess(() -> Component.literal(
                     "Border playback active. Next keyframe at " + nextKeyframe.timeTicks() + "t"), false);
         }
 
-        final Instant scheduledStart = BorderController.INSTANCE.getScheduledStart(dimension.identifier());
+        final Instant scheduledStart = BorderController.INSTANCE.getScheduledStart(level.identifier());
         if (scheduledStart != null)
             source.sendSuccess(() -> Component.literal(scheduledStartMessage(scheduledStart)), false);
         return Command.SINGLE_SUCCESS;

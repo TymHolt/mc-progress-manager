@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.config.Dimension;
 import com.tymholt.progressmanager.config.DimensionLock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -28,19 +29,19 @@ public final class DimensionLockCommand {
         dimlockCommand.then(Commands.literal("status").executes(DimensionLockCommand::showStatus));
 
         final LiteralArgumentBuilder<CommandSourceStack> lockSubCommand = Commands.literal("lock");
-        for (DimensionLock dimensionLock : DimensionLock.values()) {
-            final String name = dimensionLock.name().toLowerCase();
+        for (Dimension dimension : Dimension.values()) {
+            final String name = dimension.name().toLowerCase();
             final LiteralArgumentBuilder<CommandSourceStack> dimensionLiteral = Commands.literal(name);
-            dimensionLiteral.executes(context -> setLockState(context, dimensionLock, true));
+            dimensionLiteral.executes(context -> setLockState(context, dimension, true));
             lockSubCommand.then(dimensionLiteral);
         }
         dimlockCommand.then(lockSubCommand);
 
         final LiteralArgumentBuilder<CommandSourceStack> unlockSubCommand = Commands.literal("unlock");
-        for (DimensionLock dimensionLock : DimensionLock.values()) {
-            final String name = dimensionLock.name().toLowerCase();
+        for (Dimension dimension : Dimension.values()) {
+            final String name = dimension.name().toLowerCase();
             final LiteralArgumentBuilder<CommandSourceStack> dimensionLiteral = Commands.literal(name);
-            dimensionLiteral.executes(context -> setLockState(context, dimensionLock, false));
+            dimensionLiteral.executes(context -> setLockState(context, dimension, false));
             unlockSubCommand.then(dimensionLiteral);
         }
         dimlockCommand.then(unlockSubCommand);
@@ -49,24 +50,25 @@ public final class DimensionLockCommand {
     }
 
     private static int showStatus(CommandContext<CommandSourceStack> context) {
-        for (DimensionLock dimensionLock : DimensionLock.values())
-            context.getSource().sendSuccess(() -> getStatusMessageComponent(dimensionLock), false);
+        for (Dimension dimension : Dimension.values()) {
+            final boolean locked = DimensionLock.isLocked(dimension);
+            context.getSource().sendSuccess(() -> getStatusMessageComponent(dimension, locked), false);
+        }
 
         return Command.SINGLE_SUCCESS;
     }
 
-    private static int setLockState(CommandContext<CommandSourceStack> context, DimensionLock dimensionLock,
-                                  boolean lockState) {
-        dimensionLock.setLocked(lockState);
-        context.getSource().sendSuccess(() -> getStatusMessageComponent(dimensionLock), false);
+    private static int setLockState(CommandContext<CommandSourceStack> context, Dimension dimension, boolean locked) {
+        DimensionLock.setLocked(dimension, locked);
+        context.getSource().sendSuccess(() -> getStatusMessageComponent(dimension, locked), false);
         McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
         return Command.SINGLE_SUCCESS;
     }
 
-    private static MutableComponent getStatusMessageComponent(DimensionLock dimensionLock) {
-        final Component displayName = dimensionLock.getDisplayName();
+    private static MutableComponent getStatusMessageComponent(Dimension dimension, boolean locked) {
+        final Component displayName = dimension.getDisplayName();
         final MutableComponent messageComponent = Component.empty().append(displayName).append(" is ");
-        final Component stateComponent = dimensionLock.isLocked()
+        final Component stateComponent = locked
                 ? Component.literal("LOCKED").withStyle(ChatFormatting.RED)
                 : Component.literal("UNLOCKED").withStyle(ChatFormatting.GREEN);
         return messageComponent.append(stateComponent);
