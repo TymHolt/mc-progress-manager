@@ -10,6 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,6 +25,7 @@ class DimensionLockTest {
 
     private boolean netherLocked;
     private boolean endLocked;
+    private boolean overworldLocked;
 
     @BeforeAll
     static void bootstrapMinecraft() {
@@ -30,23 +35,32 @@ class DimensionLockTest {
 
     @BeforeEach
     void rememberLockStates() {
-        this.netherLocked = DimensionLock.NETHER.isLocked();
-        this.endLocked = DimensionLock.END.isLocked();
+        this.netherLocked = DimensionLock.isLocked(Dimension.NETHER);
+        this.endLocked = DimensionLock.isLocked(Dimension.END);
+        this.overworldLocked = DimensionLock.isLocked(Dimension.OVERWORLD);
     }
 
     @AfterEach
     void restoreLockStates() {
-        DimensionLock.NETHER.setLocked(this.netherLocked);
-        DimensionLock.END.setLocked(this.endLocked);
+        DimensionLock.setLocked(Dimension.NETHER, this.netherLocked);
+        DimensionLock.setLocked(Dimension.END, this.endLocked);
+        DimensionLock.setLocked(Dimension.OVERWORLD, this.overworldLocked);
     }
 
     /**
-     * Test if both dimensions use their expected config keys.
+     * Test if all tracked dimensions use their expected config keys.
      */
     @Test
     void returnsConfigKeysForTrackedDimensions() {
-        assertEquals("dimensions.nether.locked", DimensionLock.NETHER.getConfigKey());
-        assertEquals("dimensions.end.locked", DimensionLock.END.getConfigKey());
+        DimensionLock.setLocked(Dimension.OVERWORLD, false);
+        DimensionLock.setLocked(Dimension.NETHER, false);
+        DimensionLock.setLocked(Dimension.END, false);
+
+        final Set<String> keys = Arrays.stream(DimensionLock.getAll())
+                .map(DimensionLock::getConfigKey)
+                .collect(Collectors.toSet());
+
+        assertEquals(Set.of("dimensions.OVERWORLD.locked", "dimensions.NETHER.locked", "dimensions.END.locked"), keys);
     }
 
     /**
@@ -55,11 +69,10 @@ class DimensionLockTest {
     @ParameterizedTest
     @CsvSource({"true, true", "false, false", ", false"})
     void loadsLockStateFromConfigValue(String value, boolean locked) {
-        final DimensionLock dimension = DimensionLock.NETHER;
-        dimension.setLocked(!locked);
-        dimension.onLoad(value);
+        DimensionLock.setLocked(Dimension.NETHER, !locked);
+        getNetherLock().onLoad(value);
 
-        assertEquals(locked, dimension.isLocked());
+        assertEquals(locked, DimensionLock.isLocked(Dimension.NETHER));
     }
 
     /**
@@ -68,10 +81,9 @@ class DimensionLockTest {
     @ParameterizedTest
     @CsvSource({"true, true", "false, false"})
     void writesCurrentLockStateAsConfigValue(boolean locked, String value) {
-        final DimensionLock dimension = DimensionLock.NETHER;
-        dimension.setLocked(locked);
+        DimensionLock.setLocked(Dimension.NETHER, locked);
 
-        assertEquals(value, dimension.onWrite());
+        assertEquals(value, getNetherLock().onWrite());
     }
 
     /**
@@ -79,21 +91,29 @@ class DimensionLockTest {
      */
     @Test
     void returnsLockStateForRequestedDimension() {
-        DimensionLock.NETHER.setLocked(true);
-        DimensionLock.END.setLocked(false);
+        DimensionLock.setLocked(Dimension.NETHER, true);
+        DimensionLock.setLocked(Dimension.END, false);
+        DimensionLock.setLocked(Dimension.OVERWORLD, false);
 
-        assertTrue(DimensionLock.isDimensionLocked(Level.NETHER));
-        assertFalse(DimensionLock.isDimensionLocked(Level.END));
-        assertFalse(DimensionLock.isDimensionLocked(Level.OVERWORLD));
+        assertTrue(DimensionLock.isLocked(Dimension.NETHER));
+        assertFalse(DimensionLock.isLocked(Dimension.END));
+        assertFalse(DimensionLock.isLocked(Dimension.OVERWORLD));
     }
 
     /**
-     * Test if tracked dimensions use their enum names and other dimensions use their level identifiers.
+     * Test if Minecraft levels resolve to their matching dimension.
      */
     @Test
-    void returnsDimensionNameForRequestedDimension() {
-        assertEquals("NETHER", DimensionLock.getDimensionName(Level.NETHER));
-        assertEquals("END", DimensionLock.getDimensionName(Level.END));
-        assertEquals("minecraft:overworld", DimensionLock.getDimensionName(Level.OVERWORLD));
+    void returnsDimensionForRequestedLevel() {
+        assertEquals(Dimension.NETHER, Dimension.getDimensionForLevel(Level.NETHER));
+        assertEquals(Dimension.END, Dimension.getDimensionForLevel(Level.END));
+        assertEquals(Dimension.OVERWORLD, Dimension.getDimensionForLevel(Level.OVERWORLD));
+    }
+
+    private static DimensionLock getNetherLock() {
+        return Arrays.stream(DimensionLock.getAll())
+                .filter(lock -> lock.getConfigKey().equals("dimensions.NETHER.locked"))
+                .findFirst()
+                .orElseThrow();
     }
 }
