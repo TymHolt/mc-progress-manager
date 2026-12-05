@@ -1,9 +1,6 @@
 package com.tymholt.progressmanager.config;
 
-import com.tymholt.progressmanager.McProgressManager;
-
 import java.util.HashMap;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -14,26 +11,19 @@ public final class DimensionLock implements IConfigurable {
     private static final HashMap<Dimension, DimensionLock> lockMapping = new HashMap<>();
 
     static {
-        // Register all dimensions so they will be known and loaded by the config
+        // Add all dimensions so they will be known and loaded by the config
         for (Dimension dimension : Dimension.values())
-            setLocked(dimension, false);
+            DimensionLock.lockMapping.put(dimension, new DimensionLock(dimension, false));
     }
 
     /**
-     * @param dimension The {@link Dimension} to set the lock state for. Must not be {@code null}.
+     * @param dimension The {@link Dimension} to set the lock state for.
      * @param locked If the given dimension should be locked or unlocked.
      */
     public static void setLocked(Dimension dimension, boolean locked) {
-        Objects.requireNonNull(dimension);
-
-        if (DimensionLock.lockMapping.containsKey(dimension)) {
-            final DimensionLock dimensionLock = DimensionLock.lockMapping.get(dimension);
+        final DimensionLock dimensionLock = DimensionLock.lockMapping.get(dimension);
+        if (dimensionLock != null)
             dimensionLock.locked = locked;
-        } else {
-            final DimensionLock dimensionLock = new DimensionLock(dimension, locked);
-            DimensionLock.lockMapping.put(dimension, dimensionLock);
-            McProgressManager.getConfig().registerConfigurable(dimensionLock);
-        }
     }
 
     /**
