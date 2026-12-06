@@ -41,13 +41,14 @@ public final class BorderController implements IConfigurable {
 
     @Override
     public String onWrite() {
-        final StringJoiner rows = new StringJoiner("\n");
+        final List<String> rows = new ArrayList<>();
         for (Keyframe keyframe : this.keyframes) {
             final String coordinates = keyframe.timeTicks() + "," + keyframe.x() + "," + keyframe.z() + ","
                     + keyframe.diameter();
             rows.add(keyframe.message() == null ? coordinates : coordinates + "," + keyframe.message());
         }
-        return rows.toString();
+
+        return ListValueHelper.serialize(rows);
     }
 
     @Override
@@ -56,7 +57,7 @@ public final class BorderController implements IConfigurable {
         if (value == null || value.isBlank())
             return;
 
-        final String[] rows = value.split("\n", -1);
+        final String[] rows = ListValueHelper.deserialize(value);
         for (int index = 0; index < rows.length; index++) {
             if (rows[index].isBlank())
                 continue;
