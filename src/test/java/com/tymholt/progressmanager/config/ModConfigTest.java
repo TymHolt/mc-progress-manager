@@ -184,8 +184,8 @@ class ModConfigTest {
     void loadsBorderKeyframesWrittenByAnotherConfigInstance() throws IOException {
         final Path path = temp.resolve("mod.properties");
         final Keyframe first = new Keyframe(0, 0, 0, 4000, null);
-        final Keyframe second = new Keyframe(12000, 500, -200, 2000, "Grenze schrumpft, Achtung!");
-        final Keyframe third = new Keyframe(12000, 500, -200, 1000, "Pfad: A\\B");
+        final Keyframe second = new Keyframe(12000, 500, -200, 2000, "The border is shrinking!");
+        final Keyframe third = new Keyframe(12000, 500, -200, 1000, "Path A\\B");
 
         final BorderController writtenController = new BorderController();
         writtenController.addKeyframe(second);

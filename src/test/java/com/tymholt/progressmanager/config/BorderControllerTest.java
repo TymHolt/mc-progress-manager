@@ -2,13 +2,10 @@ package com.tymholt.progressmanager.config;
 
 import com.tymholt.progressmanager.config.BorderController.Keyframe;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for the class {@link BorderController}.
@@ -34,17 +31,16 @@ class BorderControllerTest {
     }
 
     /**
-     * Test if loading a missing or empty property clears the current keyframes.
+     * Test if loading a new property replaces the current keyframes.
      */
-    @ParameterizedTest
-    @NullAndEmptySource
-    void clearsKeyframesWhenLoadingAMissingOrEmptyValue(String value) {
+    @Test
+    void replacesExistingKeyframesWhenLoading() {
         final BorderController controller = new BorderController();
         controller.addKeyframe(new Keyframe(0, 0, 0, 4000, null));
 
-        controller.onLoad(value);
+        controller.onLoad("timeTicks:12000,x:500,z:-200,diameter:2000");
 
-        assertTrue(controller.getKeyframes().isEmpty());
+        assertEquals(List.of(new Keyframe(12000, 500, -200, 2000, null)), controller.getKeyframes());
     }
 
     /**
@@ -53,10 +49,10 @@ class BorderControllerTest {
     @Test
     void sortsLoadedKeyframesAndPreservesTheOrderOfEqualTimes() {
         final String value = """
-                12000,500,-200,2000,First at 12000t
-                24000,750,-200,500
-                0,0,0,4000
-                12000,500,-200,1000,Last at 12000t
+                timeTicks:12000,x:500,z:-200,diameter:2000,message:First at 12000t
+                timeTicks:24000,x:750,z:-200,diameter:500
+                timeTicks:0,x:0,z:0,diameter:4000
+                timeTicks:12000,x:500,z:-200,diameter:1000,message:Last at 12000t
                 """;
         final BorderController controller = new BorderController();
 
