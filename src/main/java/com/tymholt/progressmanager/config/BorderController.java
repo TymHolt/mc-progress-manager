@@ -1,6 +1,8 @@
 package com.tymholt.progressmanager.config;
 
 import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.config.util.ListValueHelper;
+import com.tymholt.progressmanager.config.util.MapValueHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -9,19 +11,42 @@ import net.minecraft.world.level.border.WorldBorder;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.StringJoiner;
+import java.util.*;
 
 /**
  * Stores world border keyframes and plays them back in one world at a time.
  */
 public final class BorderController implements IConfigurable {
 
-    public record Keyframe(int timeTicks, double x, double z, double diameter, String message) {}
+    /** Represents a keyframe for the border playback */
+    public record Keyframe(int timeTicks, double x, double z, double diameter, String message) {
+
+        private static final String TIME_TICKS = "timeTicks";
+        private static final String X = "x";
+        private static final String Z = "z";
+        private static final String DIAMETER = "diameter";
+        private static final String MESSAGE = "message";
+
+        private Map<String, String> toMap() {
+            final Map<String, String> mapping = new HashMap<>();
+            mapping.put(TIME_TICKS, Integer.toString(timeTicks));
+            mapping.put(X, Double.toString(x));
+            mapping.put(Z, Double.toString(z));
+            mapping.put(DIAMETER, Double.toString(diameter));
+            if (message != null)
+                mapping.put(MESSAGE, message);
+            return mapping;
+        }
+
+        private static Keyframe fromMap(Map<String, String> mapping) {
+            final int timeTicks = Integer.parseInt(mapping.get(TIME_TICKS));
+            final double x = Double.parseDouble(mapping.get(X));
+            final double z = Double.parseDouble(mapping.get(Z));
+            final double diameter = Double.parseDouble(mapping.get(DIAMETER));
+            final String message = mapping.getOrDefault(MESSAGE, null);
+            return new Keyframe(timeTicks, x, z, diameter, message);
+        }
+    }
 
     public static final BorderController INSTANCE = new BorderController();
 
@@ -42,11 +67,8 @@ public final class BorderController implements IConfigurable {
     @Override
     public String onWrite() {
         final List<String> rows = new ArrayList<>();
-        for (Keyframe keyframe : this.keyframes) {
-            final String coordinates = keyframe.timeTicks() + "," + keyframe.x() + "," + keyframe.z() + ","
-                    + keyframe.diameter();
-            rows.add(keyframe.message() == null ? coordinates : coordinates + "," + keyframe.message());
-        }
+        for (Keyframe keyframe : this.keyframes)
+            rows.add(MapValueHelper.serialize(keyframe.toMap()));
 
         return ListValueHelper.serialize(rows);
     }
@@ -54,40 +76,18 @@ public final class BorderController implements IConfigurable {
     @Override
     public void onLoad(String value) {
         this.keyframes.clear();
-        if (value == null || value.isBlank())
-            return;
 
         final String[] rows = ListValueHelper.deserialize(value);
         for (int index = 0; index < rows.length; index++) {
-            if (rows[index].isBlank())
-                continue;
-
             try {
-                this.keyframes.add(parseKeyframe(rows[index]));
-            } catch (IllegalArgumentException exception) {
-                McProgressManager.logError("Ignoring row " + (index + 1) + " of " + getConfigKey() + ": "
+                this.keyframes.add(Keyframe.fromMap(MapValueHelper.deserialize(rows[index])));
+            } catch (Exception exception) {
+                McProgressManager.logError("Exception loading keyframe " + (index + 1) + " of " + getConfigKey() + ": "
                         + exception.getMessage());
             }
         }
 
         this.keyframes.sort(Comparator.comparingInt(Keyframe::timeTicks));
-    }
-
-    private static Keyframe parseKeyframe(String row) {
-        final String[] fields = row.split(",", 5);
-        if (fields.length < 4)
-            throw new IllegalArgumentException("Expected time, X, Z and diameter");
-
-        final int timeTicks = Integer.parseInt(fields[0].strip());
-        final double x = Double.parseDouble(fields[1]);
-        final double z = Double.parseDouble(fields[2]);
-        final double diameter = Double.parseDouble(fields[3]);
-        if (timeTicks < 0 || !(Math.abs(x) <= WorldBorder.MAX_CENTER_COORDINATE)
-                || !(Math.abs(z) <= WorldBorder.MAX_CENTER_COORDINATE)
-                || !(diameter >= 1 && diameter <= WorldBorder.MAX_SIZE))
-            throw new IllegalArgumentException("Time, center or diameter is outside the allowed range");
-
-        return new Keyframe(timeTicks, x, z, diameter, fields.length == 5 ? fields[4] : null);
     }
 
     /**

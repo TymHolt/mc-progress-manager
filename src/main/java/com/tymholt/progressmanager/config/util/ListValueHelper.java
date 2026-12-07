@@ -1,4 +1,4 @@
-package com.tymholt.progressmanager.config;
+package com.tymholt.progressmanager.config.util;
 
 import java.util.List;
 import java.util.Objects;
@@ -9,6 +9,7 @@ import java.util.StringJoiner;
  */
 public final class ListValueHelper {
 
+    // TODO Values could contain '\n' -> escape concept needed
     private static final char SPLITTER = '\n';
 
     private ListValueHelper() {}
@@ -50,7 +51,7 @@ public final class ListValueHelper {
             if (value == null)
                 throw new NullPointerException("Value array contains null");
 
-            serializedValues.add(value); // TODO Value could contain \n
+            serializedValues.add(value);
         }
 
         return serializedValues.toString();
