@@ -36,6 +36,17 @@ class ListValueHelperTest {
     }
 
     /**
+     * Test if a value with an embedded newline is read back as one entry.
+     */
+    @Test
+    void roundTripsAValueWithAnEmbeddedNewline() {
+        final String[] values = {"First line\nSecond line", "Next entry"};
+        final String serialized = ListValueHelper.serialize(values);
+
+        assertArrayEquals(values, ListValueHelper.deserialize(serialized));
+    }
+
+    /**
      * Test if both serialization methods reject null values.
      */
     @Test

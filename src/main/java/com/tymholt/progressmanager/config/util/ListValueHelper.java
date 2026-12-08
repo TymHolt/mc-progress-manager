@@ -9,8 +9,8 @@ import java.util.StringJoiner;
  */
 public final class ListValueHelper {
 
-    // TODO Values could contain '\n' -> escape concept needed
     private static final char SPLITTER = '\n';
+    private static final EscapeHelper ESCAPE = new EscapeHelper(new char[] {ListValueHelper.SPLITTER}, '\\');
 
     private ListValueHelper() {}
 
@@ -51,7 +51,7 @@ public final class ListValueHelper {
             if (value == null)
                 throw new NullPointerException("Value array contains null");
 
-            serializedValues.add(value);
+            serializedValues.add(ListValueHelper.ESCAPE.escape(value));
         }
 
         return serializedValues.toString();
@@ -65,6 +65,9 @@ public final class ListValueHelper {
      */
     public static String[] deserialize(String serializedValues) {
         Objects.requireNonNull(serializedValues);
-        return serializedValues.split(Character.toString(ListValueHelper.SPLITTER));
+        final String[] values = ListValueHelper.ESCAPE.splitEscaped(serializedValues, ListValueHelper.SPLITTER);
+        for (int index = 0; index < values.length; index++)
+            values[index] = ListValueHelper.ESCAPE.unescape(values[index]);
+        return values;
     }
 }

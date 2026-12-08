@@ -37,6 +37,18 @@ class MapValueHelperTest {
     }
 
     /**
+     * Test if separators in keys and values are preserved when reading the serialized map.
+     */
+    @Test
+    void roundTripsKeysAndValuesWithSeparators() {
+        final Map<String, String> values = Map.of("border:message,1", "Warning: the border will shrink, stay inside!",
+                "timeTicks", "12000");
+        final String serialized = MapValueHelper.serialize(values);
+
+        assertEquals(values, MapValueHelper.deserialize(serialized));
+    }
+
+    /**
      * Test if serialization rejects a null map or a null value.
      */
     @Test

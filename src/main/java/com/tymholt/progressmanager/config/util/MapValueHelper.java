@@ -12,11 +12,10 @@ import java.util.StringJoiner;
  */
 public final class MapValueHelper {
 
-    // TODO Values could contain ',' -> escape concept needed
     private static final char SPLITTER = ',';
-
-    // TODO Values could contain ':' -> escape concept needed
     private static final char MAPPER = ':';
+    private static final EscapeHelper ESCAPE = new EscapeHelper(
+            new char[] {MapValueHelper.SPLITTER, MapValueHelper.MAPPER}, '\\');
 
     private MapValueHelper() {}
 
@@ -30,12 +29,15 @@ public final class MapValueHelper {
         Objects.requireNonNull(values);
 
         final StringJoiner serializedValues = new StringJoiner(Character.toString(MapValueHelper.SPLITTER));
+
         for (String key : values.keySet()) {
             final String value = values.get(key);
             if (value == null)
                 throw new NullPointerException("Value map contains null");
 
-            serializedValues.add(key + MapValueHelper.MAPPER + value);
+            final String escapedKey = MapValueHelper.ESCAPE.escape(key);
+            final String escapedValue = MapValueHelper.ESCAPE.escape(value);
+            serializedValues.add(escapedKey + MapValueHelper.MAPPER + escapedValue);
         }
 
         return serializedValues.toString();
@@ -52,15 +54,15 @@ public final class MapValueHelper {
         Objects.requireNonNull(serializedValues);
 
         final Map<String, String> values = new HashMap<>();
-        final String[] mappings =  serializedValues.split(Character.toString(MapValueHelper.SPLITTER));
+        final String[] mappings = MapValueHelper.ESCAPE.splitEscaped(serializedValues, MapValueHelper.SPLITTER);
         for (String mapping : mappings) {
-            final String[] components = mapping.split(Character.toString(MapValueHelper.MAPPER));
+            final String[] components = MapValueHelper.ESCAPE.splitEscaped(mapping, MapValueHelper.MAPPER);
             if (components.length != 2) {
                 McProgressManager.logError("Deserialized mapping has too many components: " + mapping);
                 continue;
             }
 
-            values.put(components[0], components[1]);
+            values.put(MapValueHelper.ESCAPE.unescape(components[0]), MapValueHelper.ESCAPE.unescape(components[1]));
         }
 
         return values;
