@@ -1,4 +1,6 @@
-package com.tymholt.progressmanager.config;
+package com.tymholt.progressmanager.modules.dimlock;
+
+import com.tymholt.progressmanager.config.IConfigurable;
 
 import java.util.HashMap;
 import java.util.Set;

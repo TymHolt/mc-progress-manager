@@ -1,11 +1,9 @@
-package com.tymholt.progressmanager.command;
+package com.tymholt.progressmanager.modules.dimlock;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.McProgressManager;
-import com.tymholt.progressmanager.config.Dimension;
-import com.tymholt.progressmanager.config.DimensionLock;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;

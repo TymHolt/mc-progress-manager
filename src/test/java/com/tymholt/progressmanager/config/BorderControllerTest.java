@@ -1,6 +1,7 @@
 package com.tymholt.progressmanager.config;
 
-import com.tymholt.progressmanager.config.BorderController.Keyframe;
+import com.tymholt.progressmanager.modules.border.BorderController;
+import com.tymholt.progressmanager.modules.border.BorderController.Keyframe;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

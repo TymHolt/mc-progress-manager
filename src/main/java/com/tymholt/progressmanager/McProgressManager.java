@@ -1,9 +1,9 @@
 package com.tymholt.progressmanager;
 
-import com.tymholt.progressmanager.config.BorderController;
+import com.tymholt.progressmanager.modules.border.BorderController;
 import com.tymholt.progressmanager.command.BorderControllerCommand;
 import com.tymholt.progressmanager.command.DimensionLockCommand;
-import com.tymholt.progressmanager.config.DimensionLock;
+import com.tymholt.progressmanager.modules.dimlock.DimensionLock;
 import com.tymholt.progressmanager.config.ModConfig;
 import net.fabricmc.api.ModInitializer;
 

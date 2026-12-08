@@ -1,6 +1,7 @@
-package com.tymholt.progressmanager.config;
+package com.tymholt.progressmanager.modules.border;
 
 import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.config.IConfigurable;
 import com.tymholt.progressmanager.config.util.ListValueHelper;
 import com.tymholt.progressmanager.config.util.MapValueHelper;
 import net.minecraft.network.chat.Component;
