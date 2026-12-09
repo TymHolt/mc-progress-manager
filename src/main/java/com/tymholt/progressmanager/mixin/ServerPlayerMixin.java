@@ -1,8 +1,8 @@
 package com.tymholt.progressmanager.mixin;
 
 import com.tymholt.progressmanager.modules.dimensionlock.Dimension;
-import com.tymholt.progressmanager.modules.dimensionlock.DimensionLock;
 import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.modules.dimensionlock.DimensionLockModule;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +32,7 @@ public abstract class ServerPlayerMixin {
         final ResourceKey<Level> level = transition.newLevel().dimension();
         final Dimension dimension = Dimension.getDimensionForLevel(level);
 
-        if (dimension != null && DimensionLock.isLocked(dimension)) {
+        if (dimension != null && DimensionLockModule.isLocked(dimension)) {
             player.sendSystemMessage(Component.empty().append( dimension.getDisplayName())
                     .append(" is currently locked"));
             McProgressManager.logInfo(String.format("%s stopped from teleporting to %s", player.getGameProfile().name(),

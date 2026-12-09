@@ -1,16 +1,18 @@
 package com.tymholt.progressmanager;
 
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.tymholt.progressmanager.config.IConfigCallback;
 import com.tymholt.progressmanager.modules.border.BorderController;
 import com.tymholt.progressmanager.modules.border.BorderControllerCommand;
-import com.tymholt.progressmanager.modules.dimensionlock.DimensionLockCommand;
-import com.tymholt.progressmanager.modules.dimensionlock.DimensionLock;
 import com.tymholt.progressmanager.config.ModConfig;
+import com.tymholt.progressmanager.modules.dimensionlock.DimensionLockModule;
 import net.fabricmc.api.ModInitializer;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,7 +35,17 @@ public class McProgressManager implements ModInitializer {
 	public void onInitialize() {
 		McProgressManager.LOGGER.info("McProgressManager mod initialize...");
 
-		McProgressManager.CONFIG.registerConfigurables(DimensionLock.getAll());
+		McProgressManager.CONFIG.registerConfigurable(new IConfigCallback() {
+			@Override
+			public void onWrite() {
+				DimensionLockModule.getInstance().writeToConfig(CONFIG);
+			}
+
+			@Override
+			public void onLoad() {
+				DimensionLockModule.getInstance().loadFromConfig(CONFIG);
+			}
+		});
 		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE);
 		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE.getScheduledStartConfig());
 
@@ -56,9 +68,10 @@ public class McProgressManager implements ModInitializer {
 		ServerTickEvents.END_LEVEL_TICK.register(BorderController.INSTANCE::tick);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-			dispatcher.register(Commands.literal("mcpm")
-					.then(DimensionLockCommand.build())
-					.then(BorderControllerCommand.build()));
+			final LiteralArgumentBuilder<CommandSourceStack> mcpmCommand = Commands.literal("mcpm");
+			DimensionLockModule.getInstance().registerCommands(mcpmCommand);
+			mcpmCommand.then(BorderControllerCommand.build());
+			dispatcher.register(mcpmCommand);
 		});
 	}
 

@@ -49,7 +49,7 @@ public final class DimensionLockCommand {
 
     private static int showStatus(CommandContext<CommandSourceStack> context) {
         for (Dimension dimension : Dimension.values()) {
-            final boolean locked = DimensionLock.isLocked(dimension);
+            final boolean locked = DimensionLockModule.isLocked(dimension);
             context.getSource().sendSuccess(() -> getStatusMessageComponent(dimension, locked), false);
         }
 
@@ -57,7 +57,7 @@ public final class DimensionLockCommand {
     }
 
     private static int setLockState(CommandContext<CommandSourceStack> context, Dimension dimension, boolean locked) {
-        DimensionLock.setLocked(dimension, locked);
+        DimensionLockModule.setLocked(dimension, locked);
         context.getSource().sendSuccess(() -> getStatusMessageComponent(dimension, locked), false);
         McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
         return Command.SINGLE_SUCCESS;
