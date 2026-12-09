@@ -1,13 +1,12 @@
-package com.tymholt.progressmanager.command;
+package com.tymholt.progressmanager.modules.border;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.McProgressManager;
-import com.tymholt.progressmanager.modules.border.BorderController;
 import com.tymholt.progressmanager.modules.border.BorderController.Keyframe;
-import com.tymholt.progressmanager.modules.dimlock.Dimension;
+import com.tymholt.progressmanager.modules.dimensionlock.Dimension;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TimeArgument;

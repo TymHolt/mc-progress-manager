@@ -27,7 +27,7 @@ public final class ModConfig {
 
     private final Path path;
     private Properties properties = new Properties();
-    private final List<IConfigurable> configurables = new ArrayList<>();
+    private final List<IConfigCallback> callbacks = new ArrayList<>();
 
     /** Only for tests (ModConfigTests.java) */
     ModConfig(Path path) {
@@ -51,23 +51,89 @@ public final class ModConfig {
     }
 
     /**
-     * Registers the given {@link IConfigurable} in this config.
+     * Registers the given {@link IConfigCallback} in this config.
      *
-     * @param configurable The {@link IConfigurable} to register. May not be {@code null}.
+     * @param callback The {@link IConfigCallback} to register. May not be {@code null}.
      */
-    public void registerConfigurable(IConfigurable configurable) {
-        Objects.requireNonNull(configurable);
-        this.configurables.add(configurable);
+    public void registerConfigurable(IConfigCallback callback) {
+        Objects.requireNonNull(callback);
+        this.callbacks.add(callback);
     }
 
     /**
-     * Registers the given array of {@link IConfigurable} in this config.
+     * Registers the given array of {@link IConfigCallback} in this config.
      *
-     * @param configurables The array of {@link IConfigurable} to register. May not be {@code null}.
+     * @param callbacks The array of {@link IConfigCallback} to register. May not be {@code null}.
      */
-    public void registerConfigurables(IConfigurable[] configurables) {
-        for (IConfigurable configurable : configurables)
-            registerConfigurable(configurable);
+    public void registerConfigurables(IConfigCallback[] callbacks) {
+        for (IConfigCallback callback : callbacks)
+            registerConfigurable(callback);
+    }
+
+    public String getString(String key, String fallback) {
+        Objects.requireNonNull(key);
+        final String value = this.properties.getProperty(key);
+
+        if (value == null) {
+            McProgressManager.logError("Tried accessing non-existing config key: " + key + " -> Fallback: " + fallback);
+            return fallback;
+        }
+
+        return value;
+    }
+
+    public void setString(String key, String value) {
+        Objects.requireNonNull(key);
+        Objects.requireNonNull(value);
+        this.properties.setProperty(key, value);
+    }
+
+    public int getInt(String key, int fallback) {
+        final String fallbackString = Integer.toString(fallback);
+        final String value = getString(key, fallbackString);
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException exception) {
+            McProgressManager.logError(String.format("Could not parse config integer (%s) for key: %s -> Fallback %s",
+                    value, key, fallbackString));
+            return fallback;
+        }
+    }
+
+    public void setInt(String key, int value) {
+        setString(key, Integer.toString(value));
+    }
+
+    public double getDouble(String key, double fallback) {
+        final String fallbackString = Double.toString(fallback);
+        final String value = getString(key, fallbackString);
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException exception) {
+            McProgressManager.logError(String.format("Could not parse config double (%s) for key: %s -> Fallback %s",
+                    value, key, fallbackString));
+            return fallback;
+        }
+    }
+
+    public void setDouble(String key, double value) {
+        setString(key, Double.toString(value));
+    }
+
+    public boolean getBoolean(String key, boolean fallback) {
+        final String fallbackString = Boolean.toString(fallback);
+        final String value = getString(key, fallbackString);
+        try {
+            return Boolean.parseBoolean(value);
+        } catch (NumberFormatException exception) {
+            McProgressManager.logError(String.format("Could not parse config boolean (%s) for key: %s -> Fallback %s",
+                    value, key, fallbackString));
+            return fallback;
+        }
+    }
+
+    public void setBoolean(String key, boolean value) {
+        setString(key, Boolean.toString(value));
     }
 
     /**
@@ -87,10 +153,8 @@ public final class ModConfig {
 
         checkFormatVersion(properties);
         this.properties = properties;
-        for (IConfigurable configurable : this.configurables) {
-            final String value = this.properties.getProperty(configurable.getConfigKey());
-            configurable.onLoad(value);
-        }
+        for (IConfigCallback callback : this.callbacks)
+            callback.onLoad();
     }
 
     private void checkFormatVersion(Properties properties) {
@@ -114,10 +178,9 @@ public final class ModConfig {
      * @throws IOException If an IO error occurs.
      */
     public void write() throws IOException {
-        for (IConfigurable configurable : this.configurables) {
-            final String value = configurable.onWrite();
-            this.properties.setProperty(configurable.getConfigKey(), value);
-        }
+        for (IConfigCallback callback : this.callbacks)
+            callback.onWrite();
+
         this.properties.setProperty(VERSION_KEY, Integer.toString(CURRENT_FORMAT));
 
         // Config directory path exists?

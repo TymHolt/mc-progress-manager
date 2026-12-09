@@ -1,6 +1,7 @@
-package com.tymholt.progressmanager.modules.dimlock;
+package com.tymholt.progressmanager.modules.dimensionlock;
 
-import com.tymholt.progressmanager.config.IConfigurable;
+import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.config.IConfigCallback;
 
 import java.util.HashMap;
 import java.util.Set;
@@ -8,7 +9,7 @@ import java.util.Set;
 /**
  * A container for tracking (un)locked dimensions.
  */
-public final class DimensionLock implements IConfigurable {
+public final class DimensionLock implements IConfigCallback {
 
     private static final HashMap<Dimension, DimensionLock> lockMapping = new HashMap<>();
 
@@ -54,27 +55,22 @@ public final class DimensionLock implements IConfigurable {
         return all;
     }
 
-    private final Dimension dimension;
+    private final String configKey;
     private boolean locked;
 
     private DimensionLock(Dimension dimension, boolean locked) {
-        this.dimension = dimension;
         this.locked = locked;
+        this.configKey = "dimensions." + dimension.name() + ".locked";
         DimensionLock.lockMapping.put(dimension, this);
     }
 
     @Override
-    public String getConfigKey() {
-        return "dimensions." + this.dimension.name() + ".locked";
+    public void onWrite() {
+        McProgressManager.getConfig().setBoolean(this.configKey, this.locked);
     }
 
     @Override
-    public String onWrite() {
-        return Boolean.toString(this.locked);
-    }
-
-    @Override
-    public void onLoad(String value) {
-        this.locked = Boolean.parseBoolean(value);
+    public void onLoad() {
+        this.locked = McProgressManager.getConfig().getBoolean(this.configKey, this.locked);
     }
 }

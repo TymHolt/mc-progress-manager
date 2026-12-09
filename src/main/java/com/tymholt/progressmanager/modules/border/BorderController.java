@@ -1,7 +1,7 @@
 package com.tymholt.progressmanager.modules.border;
 
 import com.tymholt.progressmanager.McProgressManager;
-import com.tymholt.progressmanager.config.IConfigurable;
+import com.tymholt.progressmanager.config.IConfigCallback;
 import com.tymholt.progressmanager.config.util.ListValueHelper;
 import com.tymholt.progressmanager.config.util.MapValueHelper;
 import net.minecraft.network.chat.Component;
@@ -17,7 +17,7 @@ import java.util.*;
 /**
  * Stores world border keyframes and plays them back in one world at a time.
  */
-public final class BorderController implements IConfigurable {
+public final class BorderController implements IConfigCallback {
 
     /** Represents a keyframe for the border playback */
     public record Keyframe(int timeTicks, double x, double z, double diameter, String message) {
@@ -51,6 +51,7 @@ public final class BorderController implements IConfigurable {
 
     public static final BorderController INSTANCE = new BorderController();
 
+    private final String configKey = "border.keyframes";
     private final List<Keyframe> keyframes = new ArrayList<>();
     private final ScheduledStartConfig scheduledStartConfig = new ScheduledStartConfig();
     private Playback playback;
@@ -61,29 +62,24 @@ public final class BorderController implements IConfigurable {
     }
 
     @Override
-    public String getConfigKey() {
-        return "border.keyframes";
-    }
-
-    @Override
-    public String onWrite() {
+    public void onWrite() {
         final List<String> rows = new ArrayList<>();
         for (Keyframe keyframe : this.keyframes)
             rows.add(MapValueHelper.serialize(keyframe.toMap()));
 
-        return ListValueHelper.serialize(rows);
+        McProgressManager.getConfig().setString(this.configKey, ListValueHelper.serialize(rows));
     }
 
     @Override
-    public void onLoad(String value) {
+    public void onLoad() {
         this.keyframes.clear();
 
-        final String[] rows = ListValueHelper.deserialize(value);
+        final String[] rows = ListValueHelper.deserialize(McProgressManager.getConfig().getString(this.configKey, ""));
         for (int index = 0; index < rows.length; index++) {
             try {
                 this.keyframes.add(Keyframe.fromMap(MapValueHelper.deserialize(rows[index])));
             } catch (Exception exception) {
-                McProgressManager.logError("Exception loading keyframe " + (index + 1) + " of " + getConfigKey() + ": "
+                McProgressManager.logError("Exception loading keyframe " + (index + 1) + " of " + this.configKey + ": "
                         + exception.getMessage());
             }
         }
@@ -141,9 +137,9 @@ public final class BorderController implements IConfigurable {
     }
 
     /**
-     * @return The {@link IConfigurable} for the scheduled start.
+     * @return The {@link IConfigCallback} for the scheduled start.
      */
-    public IConfigurable getScheduledStartConfig() {
+    public IConfigCallback getScheduledStartConfig() {
         return this.scheduledStartConfig;
     }
 
@@ -272,25 +268,25 @@ public final class BorderController implements IConfigurable {
 
     private record ScheduledStart(Identifier dimension, Instant time) {}
 
-    private static final class ScheduledStartConfig implements IConfigurable {
+    private static final class ScheduledStartConfig implements IConfigCallback {
 
+        private final String configKey = "border.scheduledStart";
         private ScheduledStart pending;
 
         @Override
-        public String getConfigKey() {
-            return "border.scheduledStart";
-        }
-
-        @Override
-        public String onWrite() {
+        public void onWrite() {
+            final String result;
             if (this.pending == null)
-                return "";
+                result = "";
+            else
+                result = this.pending.time() + "," + this.pending.dimension();
 
-            return this.pending.time() + "," + this.pending.dimension();
+            McProgressManager.getConfig().setString(this.configKey, result);
         }
 
         @Override
-        public void onLoad(String value) {
+        public void onLoad() {
+            final String value = McProgressManager.getConfig().getString(this.configKey, null);
             this.pending = null;
             if (value == null || value.isBlank())
                 return;
@@ -306,7 +302,7 @@ public final class BorderController implements IConfigurable {
                 }
             }
 
-            McProgressManager.logError("Invalid " + getConfigKey() + ": expected a UTC timestamp and dimension");
+            McProgressManager.logError("Invalid " + this.configKey + ": expected a UTC timestamp and dimension");
         }
     }
 }

@@ -1,7 +1,7 @@
 package com.tymholt.progressmanager.mixin;
 
-import com.tymholt.progressmanager.modules.dimlock.Dimension;
-import com.tymholt.progressmanager.modules.dimlock.DimensionLock;
+import com.tymholt.progressmanager.modules.dimensionlock.Dimension;
+import com.tymholt.progressmanager.modules.dimensionlock.DimensionLock;
 import com.tymholt.progressmanager.McProgressManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;

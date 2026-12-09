@@ -1,4 +1,4 @@
-package com.tymholt.progressmanager.modules.dimlock;
+package com.tymholt.progressmanager.modules.dimensionlock;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
