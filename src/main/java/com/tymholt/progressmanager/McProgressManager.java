@@ -2,7 +2,7 @@ package com.tymholt.progressmanager;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.tymholt.progressmanager.config.IConfigCallback;
-import com.tymholt.progressmanager.modules.border.BorderController;
+import com.tymholt.progressmanager.modules.border.BorderControllerModule;
 import com.tymholt.progressmanager.modules.border.BorderControllerCommand;
 import com.tymholt.progressmanager.config.ModConfig;
 import com.tymholt.progressmanager.modules.dimensionlock.DimensionLockModule;
@@ -46,8 +46,8 @@ public class McProgressManager implements ModInitializer {
 				DimensionLockModule.getInstance().loadFromConfig(CONFIG);
 			}
 		});
-		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE);
-		McProgressManager.CONFIG.registerConfigurable(BorderController.INSTANCE.getScheduledStartConfig());
+		McProgressManager.CONFIG.registerConfigurable(BorderControllerModule.INSTANCE);
+		McProgressManager.CONFIG.registerConfigurable(BorderControllerModule.INSTANCE.getScheduledStartConfig());
 
 		try {
 			McProgressManager.CONFIG.load();
@@ -56,7 +56,7 @@ public class McProgressManager implements ModInitializer {
 		}
 
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			BorderController.INSTANCE.stopPlayback();
+			BorderControllerModule.INSTANCE.stopPlayback();
 
 			try {
 				McProgressManager.CONFIG.write();
@@ -65,7 +65,7 @@ public class McProgressManager implements ModInitializer {
 			}
 		});
 
-		ServerTickEvents.END_LEVEL_TICK.register(BorderController.INSTANCE::tick);
+		ServerTickEvents.END_LEVEL_TICK.register(BorderControllerModule.INSTANCE::tick);
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			final LiteralArgumentBuilder<CommandSourceStack> mcpmCommand = Commands.literal("mcpm");

@@ -16,6 +16,9 @@ public final class DimensionLockModule implements IModule {
     private static final DimensionLockModule INSTANCE = new DimensionLockModule();
     private static final HashMap<Dimension, Boolean> LOCKS = new HashMap<>();
 
+    /**
+     * @return The singleton instance of this class.
+     */
     public static DimensionLockModule getInstance() {
         return INSTANCE;
     }

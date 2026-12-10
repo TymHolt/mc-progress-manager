@@ -14,14 +14,15 @@ import net.minecraft.server.permissions.Permissions;
 /**
  * The command class for controlling the progress modifiers.
  */
-public final class DimensionLockCommand {
+final class DimensionLockCommand {
 
-    private DimensionLockCommand() {}
+    // Package visibility for tests
+    DimensionLockCommand() {}
 
     /**
      * @return The dimension lock subcommand for {@code /mcpm}.
      */
-    public static LiteralArgumentBuilder<CommandSourceStack> build() {
+    static LiteralArgumentBuilder<CommandSourceStack> build() {
         final LiteralArgumentBuilder<CommandSourceStack> dimlockCommand = Commands.literal("dimlock");
         dimlockCommand.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER));
         dimlockCommand.then(Commands.literal("status").executes(DimensionLockCommand::showStatus));
