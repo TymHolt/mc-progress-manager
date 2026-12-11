@@ -20,9 +20,9 @@ import java.util.*;
 /**
  * Stores world border {@link Keyframe} and plays them back in one world at a time.
  */
-public final class BorderControllerModule implements IModule {
+public final class BorderModule implements IModule {
 
-    private static final BorderControllerModule INSTANCE = new BorderControllerModule();
+    private static final BorderModule INSTANCE = new BorderModule();
     private static final String KEYFRAMES_CONFIG_KEY = "border.keyframes";
     private static final List<Keyframe> KEYFRAMES = new ArrayList<>();
     private static final String SCHEDULED_START_CONFIG_KEY = "border.scheduledStart";
@@ -32,7 +32,7 @@ public final class BorderControllerModule implements IModule {
     /**
      * @return The singleton instance of this class.
      */
-    public static BorderControllerModule getInstance() {
+    public static BorderModule getInstance() {
         return INSTANCE;
     }
 
@@ -191,11 +191,11 @@ public final class BorderControllerModule implements IModule {
     }
 
     // Package visibility for tests
-    BorderControllerModule() {}
+    BorderModule() {}
 
     @Override
     public void registerCommands(LiteralArgumentBuilder<CommandSourceStack> mcpmCommand) {
-        mcpmCommand.then(BorderControllerCommand.build());
+        mcpmCommand.then(BorderCommand.build());
     }
 
     @Override
@@ -254,5 +254,10 @@ public final class BorderControllerModule implements IModule {
             result = PENDING_START.time() + "," + PENDING_START.dimension();
 
         McProgressManager.getConfig().setString(SCHEDULED_START_CONFIG_KEY, result);
+    }
+
+    @Override
+    public void onTick(ServerLevel level) {
+        tick(level);
     }
 }

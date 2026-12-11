@@ -1,9 +1,8 @@
 package com.tymholt.progressmanager;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.tymholt.progressmanager.config.IConfigCallback;
-import com.tymholt.progressmanager.modules.border.BorderControllerModule;
-import com.tymholt.progressmanager.modules.border.BorderControllerCommand;
+import com.tymholt.progressmanager.modules.IModule;
+import com.tymholt.progressmanager.modules.border.BorderModule;
 import com.tymholt.progressmanager.config.ModConfig;
 import com.tymholt.progressmanager.modules.dimensionlock.DimensionLockModule;
 import net.fabricmc.api.ModInitializer;
@@ -14,6 +13,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,47 +30,31 @@ public class McProgressManager implements ModInitializer {
 	private static final boolean DEBUG_FLAG = true; // TODO Make this configurable
 	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	private static final ModConfig CONFIG = new ModConfig();
+	private static final IModule[] MODULES = new IModule[] {
+		DimensionLockModule.getInstance(),
+		BorderModule.getInstance()
+	};
 
 	@Override
 	public void onInitialize() {
 		McProgressManager.LOGGER.info("McProgressManager mod initialize...");
 
-		McProgressManager.CONFIG.registerConfigurable(new IConfigCallback() {
-			@Override
-			public void onWrite() {
-				DimensionLockModule.getInstance().writeToConfig(CONFIG);
-			}
-
-			@Override
-			public void onLoad() {
-				DimensionLockModule.getInstance().loadFromConfig(CONFIG);
-			}
-		});
-		McProgressManager.CONFIG.registerConfigurable(BorderControllerModule.INSTANCE);
-		McProgressManager.CONFIG.registerConfigurable(BorderControllerModule.INSTANCE.getScheduledStartConfig());
-
-		try {
-			McProgressManager.CONFIG.load();
-		} catch (IOException exception) {
-			logError("Could not load config: " + exception.getMessage());
-		}
-
+		tryConfigLoad();
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-			BorderControllerModule.INSTANCE.stopPlayback();
-
-			try {
-				McProgressManager.CONFIG.write();
-			} catch (IOException exception) {
-				logError("Could not write config: " + exception.getMessage());
-			}
+			// TODO WTF do we do here
+			// BorderModule.stopPlayback();
+			tryConfigWrite();
 		});
 
-		ServerTickEvents.END_LEVEL_TICK.register(BorderControllerModule.INSTANCE::tick);
+		ServerTickEvents.END_LEVEL_TICK.register(level -> {
+			for (IModule module : MODULES)
+				module.onTick(level);
+		});
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			final LiteralArgumentBuilder<CommandSourceStack> mcpmCommand = Commands.literal("mcpm");
-			DimensionLockModule.getInstance().registerCommands(mcpmCommand);
-			mcpmCommand.then(BorderControllerCommand.build());
+			for (IModule module : MODULES)
+				module.registerCommands(mcpmCommand);
 			dispatcher.register(mcpmCommand);
 		});
 	}
@@ -122,5 +106,69 @@ public class McProgressManager implements ModInitializer {
 	 */
 	public static ModConfig getConfig() {
 		return McProgressManager.CONFIG;
+	}
+
+	/**
+	 * Try writing the mod config. In case of failure, the error is logged and the given source informed. All modules
+	 * are requested to write their data.
+	 *
+	 * @param source The source of the action (probably a player). May be {@code null}.
+	 */
+	public static void tryConfigWrite(CommandSourceStack source) {
+		try {
+			for (IModule module : MODULES)
+				module.writeToConfig(CONFIG);
+
+			CONFIG.write();
+		} catch (IOException exception) {
+			final String errorMessage = "Exception while writing config: " + exception.getMessage();
+			logError(errorMessage);
+
+			if (inDebugMode())
+				exception.printStackTrace();
+
+			if (source != null)
+				source.sendFailure(Component.literal(errorMessage));
+		}
+	}
+
+	/**
+	 * Try writing the mod config. In case of failure, the error is logged. All modules are requested to write their
+	 * data.
+	 */
+	public static void tryConfigWrite() {
+		tryConfigWrite(null);
+	}
+
+	/**
+	 * Try loading the mod config. In case of failure, the error is logged and the given source informed. All modules
+	 * are requested to reload their data.
+	 *
+	 * @param source The source of the action (probably a player). May be {@code null}.
+	 */
+	public static void tryConfigLoad(CommandSourceStack source) {
+		try {
+			CONFIG.load();
+
+			for (IModule module : MODULES)
+				module.loadFromConfig(CONFIG);
+		} catch (IOException exception) {
+			final String errorMessage = "Exception while loading config: " + exception.getMessage();
+			logError(errorMessage);
+
+			if (inDebugMode())
+				exception.printStackTrace();
+
+			if (source != null)
+				source.sendFailure(Component.literal(errorMessage));
+		}
+	}
+
+	/**
+	 * Try loading the mod config. In case of failure, the error is logged. All modules are requested to reload
+	 * their data.
+	 */
+	public static void tryConfigLoad() {
+		tryConfigLoad(null);
 	}
 }

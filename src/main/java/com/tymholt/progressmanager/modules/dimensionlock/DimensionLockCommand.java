@@ -60,7 +60,7 @@ final class DimensionLockCommand {
     private static int setLockState(CommandContext<CommandSourceStack> context, Dimension dimension, boolean locked) {
         DimensionLockModule.setLocked(dimension, locked);
         context.getSource().sendSuccess(() -> getStatusMessageComponent(dimension, locked), false);
-        McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
+        McProgressManager.tryConfigWrite(context.getSource());
         return Command.SINGLE_SUCCESS;
     }
 

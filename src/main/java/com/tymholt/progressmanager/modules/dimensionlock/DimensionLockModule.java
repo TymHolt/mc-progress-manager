@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.tymholt.progressmanager.config.ModConfig;
 import com.tymholt.progressmanager.modules.IModule;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
 
 import java.util.HashMap;
 import java.util.Objects;
@@ -59,6 +60,9 @@ public final class DimensionLockModule implements IModule {
         for (Dimension dimension : Dimension.values())
             config.setBoolean(getConfigKey(dimension), isLocked(dimension));
     }
+
+    @Override
+    public void onTick(ServerLevel level) {}
 
     private static String getConfigKey(Dimension dimension) {
         return "dimensions." + dimension.name() + ".locked";

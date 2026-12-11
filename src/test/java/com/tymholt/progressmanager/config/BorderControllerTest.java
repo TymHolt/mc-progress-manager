@@ -1,7 +1,7 @@
 package com.tymholt.progressmanager.config;
 
-import com.tymholt.progressmanager.modules.border.BorderControllerModule;
-import com.tymholt.progressmanager.modules.border.BorderControllerModule.Keyframe;
+import com.tymholt.progressmanager.modules.border.BorderModule;
+import com.tymholt.progressmanager.modules.border.BorderModule.Keyframe;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -9,7 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Tests for the class {@link BorderControllerModule}.
+ * Tests for the class {@link BorderModule}.
  */
 class BorderControllerTest {
 
@@ -20,7 +20,7 @@ class BorderControllerTest {
     void removesAllKeyframesAtTheRequestedTime() {
         final Keyframe first = new Keyframe(0, 0, 0, 4000, null);
         final Keyframe last = new Keyframe(24000, 750, -200, 500, null);
-        final BorderControllerModule controller = new BorderControllerModule();
+        final BorderModule controller = new BorderModule();
         controller.addKeyframe(first);
         controller.addKeyframe(new Keyframe(12000, 500, -200, 2000, null));
         controller.addKeyframe(new Keyframe(12000, 500, -200, 1000, null));
@@ -36,7 +36,7 @@ class BorderControllerTest {
      */
     @Test
     void replacesExistingKeyframesWhenLoading() {
-        final BorderControllerModule controller = new BorderControllerModule();
+        final BorderModule controller = new BorderModule();
         controller.addKeyframe(new Keyframe(0, 0, 0, 4000, null));
 
         controller.onLoad("timeTicks:12000,x:500,z:-200,diameter:2000");
@@ -55,7 +55,7 @@ class BorderControllerTest {
                 timeTicks:0,x:0,z:0,diameter:4000
                 timeTicks:12000,x:500,z:-200,diameter:1000,message:Last at 12000t
                 """;
-        final BorderControllerModule controller = new BorderControllerModule();
+        final BorderModule controller = new BorderModule();
 
         controller.onLoad(value);
 
