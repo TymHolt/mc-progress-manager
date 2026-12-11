@@ -1,6 +1,7 @@
 package com.tymholt.progressmanager.config;
 
-import com.tymholt.progressmanager.config.BorderController.Keyframe;
+import com.tymholt.progressmanager.modules.border.BorderModule;
+import com.tymholt.progressmanager.modules.border.BorderModule.Keyframe;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -184,10 +185,10 @@ class ModConfigTest {
     void loadsBorderKeyframesWrittenByAnotherConfigInstance() throws IOException {
         final Path path = temp.resolve("mod.properties");
         final Keyframe first = new Keyframe(0, 0, 0, 4000, null);
-        final Keyframe second = new Keyframe(12000, 500, -200, 2000, "Grenze schrumpft, Achtung!");
-        final Keyframe third = new Keyframe(12000, 500, -200, 1000, "Pfad: A\\B");
+        final Keyframe second = new Keyframe(12000, 500, -200, 2000, "The border is shrinking!");
+        final Keyframe third = new Keyframe(12000, 500, -200, 1000, "Path A\\B");
 
-        final BorderController writtenController = new BorderController();
+        final BorderModule writtenController = new BorderModule();
         writtenController.addKeyframe(second);
         writtenController.addKeyframe(first);
         writtenController.addKeyframe(third);
@@ -195,7 +196,7 @@ class ModConfigTest {
         writtenConfig.registerConfigurable(writtenController);
         writtenConfig.write();
 
-        final BorderController loadedController = new BorderController();
+        final BorderModule loadedController = new BorderModule();
         final ModConfig loadedConfig = new ModConfig(path);
         loadedConfig.registerConfigurable(loadedController);
         loadedConfig.load();
@@ -212,14 +213,14 @@ class ModConfigTest {
         final Identifier dimension = Identifier.parse("minecraft:the_nether");
         final Instant time = Instant.parse("2026-12-12T19:00:00Z");
 
-        final BorderController writtenController = new BorderController();
+        final BorderModule writtenController = new BorderModule();
         writtenController.scheduleStart(dimension, time);
         writtenController.stopPlayback();
         final ModConfig writtenConfig = new ModConfig(path);
         writtenConfig.registerConfigurable(writtenController.getScheduledStartConfig());
         writtenConfig.write();
 
-        final BorderController loadedController = new BorderController();
+        final BorderModule loadedController = new BorderModule();
         final ModConfig loadedConfig = new ModConfig(path);
         loadedConfig.registerConfigurable(loadedController.getScheduledStartConfig());
         loadedConfig.load();

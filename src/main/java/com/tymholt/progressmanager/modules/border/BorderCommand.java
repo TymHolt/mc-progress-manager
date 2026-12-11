@@ -1,18 +1,15 @@
-package com.tymholt.progressmanager.command;
+package com.tymholt.progressmanager.modules.border;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.McProgressManager;
-import com.tymholt.progressmanager.config.BorderController;
-import com.tymholt.progressmanager.config.BorderController.Keyframe;
-import com.tymholt.progressmanager.config.DimensionLock;
+import com.tymholt.progressmanager.modules.dimensionlock.Dimension;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permissions;
@@ -40,7 +37,7 @@ import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
 /**
  * The command for displaying world border information and managing keyframes.
  */
-public final class BorderControllerCommand {
+final class BorderCommand {
 
     private static final ZoneId START_ZONE = ZoneId.of("Europe/Berlin");
     private static final DateTimeFormatter START_TIME_FORMAT =
@@ -48,12 +45,12 @@ public final class BorderControllerCommand {
     private static final DateTimeFormatter START_DISPLAY_FORMAT =
             DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm", Locale.ROOT).withZone(START_ZONE);
 
-    private BorderControllerCommand() {}
+    BorderCommand() {}
 
     /**
      * @return The world border subcommand for {@code /mcpm}.
      */
-    public static LiteralArgumentBuilder<CommandSourceStack> build() {
+    static LiteralArgumentBuilder<CommandSourceStack> build() {
         final double maxCenter = WorldBorder.MAX_CENTER_COORDINATE;
 
         // -------------------------------------------------------------------------------------------------------------
@@ -72,10 +69,10 @@ public final class BorderControllerCommand {
                                         .then(diameter))));
 
         keyframeSubCmd.then(add);
-        keyframeSubCmd.then(Commands.literal("list").executes(BorderControllerCommand::listKeyframes));
+        keyframeSubCmd.then(Commands.literal("list").executes(BorderCommand::listKeyframes));
         keyframeSubCmd.then(Commands.literal("remove")
                 .then(Commands.argument("time", TimeArgument.time(0))
-                        .executes(BorderControllerCommand::removeKeyframes)));
+                        .executes(BorderCommand::removeKeyframes)));
 
         // -------------------------------------------------------------------------------------------------------------
         // /mcpm border start ...
@@ -87,13 +84,13 @@ public final class BorderControllerCommand {
         // -------------------------------------------------------------------------------------------------------------
         // /mcpm border stop
         final LiteralArgumentBuilder<CommandSourceStack> stopSubCmd = Commands.literal("stop");
-        stopSubCmd.executes(BorderControllerCommand::stopPlayback);
+        stopSubCmd.executes(BorderCommand::stopPlayback);
 
         // -------------------------------------------------------------------------------------------------------------
         // /mcpm border ...
         final LiteralArgumentBuilder<CommandSourceStack> borderCmd = Commands.literal("border");
         borderCmd.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER));
-        borderCmd.executes(BorderControllerCommand::showBorder);
+        borderCmd.executes(BorderCommand::showBorder);
         borderCmd.then(keyframeSubCmd);
         borderCmd.then(startSubCmd);
         borderCmd.then(stopSubCmd);
@@ -103,23 +100,27 @@ public final class BorderControllerCommand {
     // /mcpm border
     private static int showBorder(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
-        final ServerLevel level = source.getLevel();
-        final ResourceKey<Level> dimension = level.dimension();
-        final WorldBorder border = level.getWorldBorder();
+        final ServerLevel serverLevel = source.getLevel();
+        final ResourceKey<Level> level = serverLevel.dimension();
+        final WorldBorder border = serverLevel.getWorldBorder();
+        final Dimension dimension = Dimension.getDimensionForLevel(level);
+        final Component dimensionNameLiteral;
+        if (dimension != null)
+            dimensionNameLiteral = dimension.getDisplayName();
+        else
+            dimensionNameLiteral = Component.literal(level.identifier().toString());
 
-        final MutableComponent dimensionNameLiteral = Component.literal(dimension.identifier().toString());
-        source.sendSuccess(() -> Component.literal("World border in ")
-                .append(dimensionNameLiteral.withStyle(DimensionLock.getTextColor(dimension)))
+        source.sendSuccess(() -> Component.literal("World border in ").append(dimensionNameLiteral)
                 .append(String.format(": center X %.2f, Z %.2f, diameter %.2f blocks",
                         border.getCenterX(), border.getCenterZ(), border.getSize())), false);
 
-        final Keyframe nextKeyframe = BorderController.INSTANCE.getNextKeyframe(level);
+        final Keyframe nextKeyframe = BorderModule.getNextKeyframe(serverLevel);
         if (nextKeyframe != null) {
             source.sendSuccess(() -> Component.literal(
                     "Border playback active. Next keyframe at " + nextKeyframe.timeTicks() + "t"), false);
         }
 
-        final Instant scheduledStart = BorderController.INSTANCE.getScheduledStart(dimension.identifier());
+        final Instant scheduledStart = BorderModule.getScheduledStart(level.identifier());
         if (scheduledStart != null)
             source.sendSuccess(() -> Component.literal(scheduledStartMessage(scheduledStart)), false);
         return Command.SINGLE_SUCCESS;
@@ -129,18 +130,18 @@ public final class BorderControllerCommand {
     private static int startPlayback(CommandContext<CommandSourceStack> context, String startTime) {
         final CommandSourceStack source = context.getSource();
 
-        if (BorderController.INSTANCE.isPlaying()) {
+        if (BorderModule.isPlaying()) {
             source.sendFailure(Component.literal("World border playback is already active"));
             return 0;
         }
 
-        if (BorderController.INSTANCE.getKeyframes().isEmpty()) {
+        if (BorderModule.getKeyframes().isEmpty()) {
             source.sendFailure(Component.literal("No world border keyframes"));
             return 0;
         }
 
         if (startTime == null) {
-            BorderController.INSTANCE.start(source.getLevel());
+            BorderModule.start(source.getLevel());
             source.sendSuccess(() -> Component.literal("World border playback started"), false);
         } else {
             final LocalTime time;
@@ -152,9 +153,9 @@ public final class BorderControllerCommand {
             }
 
             final Instant scheduledStart = nextStartTime(Instant.now(), time);
-            BorderController.INSTANCE.scheduleStart(source.getLevel().dimension().identifier(), scheduledStart);
+            BorderModule.scheduleStart(source.getLevel().dimension().identifier(), scheduledStart);
             source.sendSuccess(() -> Component.literal(scheduledStartMessage(scheduledStart)), false);
-            McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
+            McProgressManager.tryConfigWrite(context.getSource());
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -177,7 +178,7 @@ public final class BorderControllerCommand {
     // /mcpm border stop
     private static int stopPlayback(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
-        BorderController.INSTANCE.stop();
+        BorderModule.stop();
         source.sendSuccess(() -> Component.literal("World border playback and scheduled start stopped"), false);
         return Command.SINGLE_SUCCESS;
     }
@@ -187,10 +188,10 @@ public final class BorderControllerCommand {
         final CommandSourceStack source = context.getSource();
         final Keyframe keyframe = new Keyframe(getInteger(context, "time"), getDouble(context, "x"),
                 getDouble(context, "z"), getDouble(context, "diameter"), message);
-        BorderController.INSTANCE.addKeyframe(keyframe);
+        BorderModule.addKeyframe(keyframe);
 
         source.sendSuccess(() -> Component.literal("Added keyframe at " + keyframe.timeTicks() + "t"), false);
-        McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
+        McProgressManager.tryConfigWrite(context.getSource());
         return Command.SINGLE_SUCCESS;
     }
 
@@ -198,16 +199,16 @@ public final class BorderControllerCommand {
     private static int removeKeyframes(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
         final int timeTicks = getInteger(context, "time");
-        BorderController.INSTANCE.removeKeyframes(timeTicks);
+        BorderModule.removeKeyframes(timeTicks);
         source.sendSuccess(() -> Component.literal(String.format("Removed keyframe at %dt", timeTicks)), false);
-        McProgressManager.getConfig().tryWriteAfterAction(context.getSource());
+        McProgressManager.tryConfigWrite(context.getSource());
         return Command.SINGLE_SUCCESS;
     }
 
     // /mcpm border keyframe list
     private static int listKeyframes(CommandContext<CommandSourceStack> context) {
         final CommandSourceStack source = context.getSource();
-        final List<Keyframe> keyframes = BorderController.INSTANCE.getKeyframes();
+        final List<Keyframe> keyframes = BorderModule.getKeyframes();
         if (keyframes.isEmpty())
             source.sendSuccess(() -> Component.literal("No world border keyframes"), false);
 
