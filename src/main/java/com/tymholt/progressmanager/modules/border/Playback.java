@@ -4,6 +4,9 @@ import net.minecraft.server.level.ServerLevel;
 
 import java.util.List;
 
+/**
+ * Represents a playback for the border resizing.
+ */
 final class Playback {
 
     final ServerLevel level;

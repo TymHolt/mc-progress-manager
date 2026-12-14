@@ -1,6 +1,7 @@
 package com.tymholt.progressmanager.config;
 
 import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.config.util.ListValueHelper;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
 
@@ -153,6 +155,35 @@ public final class ModConfig {
      */
     public void setBoolean(String key, boolean value) {
         setString(key, Boolean.toString(value));
+    }
+
+    /**
+     * @param key      The key to look up the value(s) for. Must not be {@code null}.
+     * @param fallback The fallback value(s), if the key cannot be looked up. May be {@code null}.
+     * @return         The value(s) for the given key parsed as a {@link String} {@link List} or the fallback value(s).
+     */
+    public List<String> getList(String key, List<String> fallback) {
+        final String value = getString(key, null);
+        if (value == null)
+            return fallback;
+
+        try {
+            return ListValueHelper.deserialize(value);
+        } catch (NumberFormatException exception) {
+            McProgressManager.logError(String.format("Could not parse config list (%s) for key: %s",
+                    value, key));
+            return fallback;
+        }
+    }
+
+    /**
+     * Set the value(s) for the given key.
+     *
+     * @param key   The key to identify the value(s) with. Must not be {@code null}.
+     * @param value The value(s) to put. Must not be {@code null}.
+     */
+    public void setList(String key, List<String> value) {
+        setString(key, ListValueHelper.serialize(value));
     }
 
     /**

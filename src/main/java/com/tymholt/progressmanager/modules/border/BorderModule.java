@@ -121,6 +121,7 @@ public final class BorderModule implements IModule {
 
     /** Stop the current playback and cancel any scheduled start. */
     static void stop() {
+        PENDING_START = null;
         stopPlayback();
     }
 
@@ -203,21 +204,15 @@ public final class BorderModule implements IModule {
         /* ---------- Load keyframes ---------- */
         KEYFRAMES.clear();
 
-        final String[] rows = ListValueHelper.deserialize(config.getString(KEYFRAMES_CONFIG_KEY, ""));
-        for (int index = 0; index < rows.length; index++) {
-            try {
-                KEYFRAMES.add(Keyframe.fromMap(MapValueHelper.deserialize(rows[index])));
-            } catch (Exception exception) {
-                McProgressManager.logError("Exception loading keyframe " + (index + 1) + " of " + KEYFRAMES_CONFIG_KEY
-                        + ": " + exception.getMessage());
-            }
-        }
+        final List<String> rows = config.getList(KEYFRAMES_CONFIG_KEY, new ArrayList<>());
+        for (String row : rows)
+            KEYFRAMES.add(Keyframe.fromMap(MapValueHelper.deserialize(row)));
 
         KEYFRAMES.sort(Comparator.comparingInt(Keyframe::timeTicks));
 
         /* ---------- Load scheduled start ---------- */
 
-        final String value = McProgressManager.getConfig().getString(SCHEDULED_START_CONFIG_KEY, null);
+        final String value = config.getString(SCHEDULED_START_CONFIG_KEY, null);
         PENDING_START = null;
         if (value == null || value.isBlank())
             return; // TODO Returns are bad in this function! Okay for now, as long nothing more is added below to load
@@ -242,18 +237,11 @@ public final class BorderModule implements IModule {
         final List<String> rows = new ArrayList<>();
         for (Keyframe keyframe : KEYFRAMES)
             rows.add(MapValueHelper.serialize(keyframe.toMap()));
-
-        McProgressManager.getConfig().setString(KEYFRAMES_CONFIG_KEY, ListValueHelper.serialize(rows));
+        config.setList(KEYFRAMES_CONFIG_KEY, rows);
 
         /* ---------- Load scheduled start ---------- */
-
-        final String result;
-        if (PENDING_START == null)
-            result = "";
-        else
-            result = PENDING_START.time() + "," + PENDING_START.dimension();
-
-        McProgressManager.getConfig().setString(SCHEDULED_START_CONFIG_KEY, result);
+        config.setString(SCHEDULED_START_CONFIG_KEY, PENDING_START == null ? "" :
+                PENDING_START.time() + "," + PENDING_START.dimension());
     }
 
     @Override

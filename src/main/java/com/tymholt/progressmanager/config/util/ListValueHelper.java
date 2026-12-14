@@ -1,5 +1,6 @@
 package com.tymholt.progressmanager.config.util;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.StringJoiner;
@@ -63,11 +64,26 @@ public final class ListValueHelper {
      * @param serializedValues The serialized string. Must not be {@code null}.
      * @return An array of strings.
      */
-    public static String[] deserialize(String serializedValues) {
+    public static String[] deserializeArray(String serializedValues) {
         Objects.requireNonNull(serializedValues);
         final String[] values = ListValueHelper.ESCAPE.splitEscaped(serializedValues, ListValueHelper.SPLITTER);
         for (int index = 0; index < values.length; index++)
             values[index] = ListValueHelper.ESCAPE.unescape(values[index]);
         return values;
+    }
+
+    /**
+     * Deserializes a {@link String} that contains multiple values split by {@link #SPLITTER}.
+     *
+     * @param serializedValues The serialized string. Must not be {@code null}.
+     * @return A {@link List} of strings.
+     */
+    public static List<String> deserialize(String serializedValues) {
+        Objects.requireNonNull(serializedValues);
+        final String[] values = ListValueHelper.ESCAPE.splitEscaped(serializedValues, ListValueHelper.SPLITTER);
+        final List<String> result = new ArrayList<>();
+        for (String value : values)
+            result.add(ListValueHelper.ESCAPE.unescape(value));
+        return result;
     }
 }
