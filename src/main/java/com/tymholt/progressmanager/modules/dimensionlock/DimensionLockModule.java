@@ -1,10 +1,17 @@
 package com.tymholt.progressmanager.modules.dimensionlock;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.config.ModConfig;
+import com.tymholt.progressmanager.game.Dimension;
+import com.tymholt.progressmanager.game.ServerPlayerListener;
 import com.tymholt.progressmanager.modules.IModule;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
 import java.util.Objects;
@@ -12,7 +19,7 @@ import java.util.Objects;
 /**
  * A class for managing (un)locked dimensions.
  */
-public final class DimensionLockModule implements IModule {
+public final class DimensionLockModule implements IModule, ServerPlayerListener.IServerPlayerListener {
 
     private static final DimensionLockModule INSTANCE = new DimensionLockModule();
     private static final HashMap<Dimension, Boolean> LOCKS = new HashMap<>();
@@ -45,8 +52,9 @@ public final class DimensionLockModule implements IModule {
     private DimensionLockModule() {}
 
     @Override
-    public void registerCommands(LiteralArgumentBuilder<CommandSourceStack> mcpmCommand) {
+    public void init(LiteralArgumentBuilder<CommandSourceStack> mcpmCommand) {
         mcpmCommand.then(DimensionLockCommand.build());
+        ServerPlayerListener.addListener(this);
     }
 
     @Override
@@ -63,6 +71,21 @@ public final class DimensionLockModule implements IModule {
 
     @Override
     public void onTick(ServerLevel level) {}
+
+    @Override
+    public boolean onPlayerTeleport(ServerPlayer player, ResourceKey<Level> level) {
+         final Dimension dimension = Dimension.getDimensionForLevel(level);
+
+         if (dimension != null && isLocked(dimension)) {
+             player.sendSystemMessage(Component.empty().append(dimension.getDisplayName())
+                     .append(" is currently locked"));
+             McProgressManager.logInfo(String.format("%s stopped from teleporting to %s",
+                     player.getGameProfile().name(), level.identifier()));
+             return false;
+         }
+
+        return true;
+    }
 
     private static String getConfigKey(Dimension dimension) {
         return "dimensions." + dimension.name() + ".locked";

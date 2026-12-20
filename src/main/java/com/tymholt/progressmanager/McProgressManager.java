@@ -54,7 +54,7 @@ public class McProgressManager implements ModInitializer {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			final LiteralArgumentBuilder<CommandSourceStack> mcpmCommand = Commands.literal("mcpm");
 			for (IModule module : MODULES)
-				module.registerCommands(mcpmCommand);
+				module.init(mcpmCommand);
 			dispatcher.register(mcpmCommand);
 		});
 	}

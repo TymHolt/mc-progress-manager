@@ -3,7 +3,6 @@ package com.tymholt.progressmanager.modules.border;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.config.ModConfig;
-import com.tymholt.progressmanager.config.util.ListValueHelper;
 import com.tymholt.progressmanager.config.util.MapValueHelper;
 import com.tymholt.progressmanager.modules.IModule;
 import net.minecraft.commands.CommandSourceStack;
@@ -195,7 +194,7 @@ public final class BorderModule implements IModule {
     BorderModule() {}
 
     @Override
-    public void registerCommands(LiteralArgumentBuilder<CommandSourceStack> mcpmCommand) {
+    public void init(LiteralArgumentBuilder<CommandSourceStack> mcpmCommand) {
         mcpmCommand.then(BorderCommand.build());
     }
 

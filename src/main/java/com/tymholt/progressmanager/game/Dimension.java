@@ -1,4 +1,4 @@
-package com.tymholt.progressmanager.modules.dimensionlock;
+package com.tymholt.progressmanager.game;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

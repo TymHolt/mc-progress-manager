@@ -8,11 +8,11 @@ import net.minecraft.server.level.ServerLevel;
 public interface IModule {
 
     /**
-     * Register module subcommands to the given parent command.
+     * Register module subcommands to the given parent command and other initializations.
      *
      * @param mcpmCommand The /mcpm command to register the modules subcommands.
      */
-    void registerCommands(LiteralArgumentBuilder<CommandSourceStack> mcpmCommand);
+    void init(LiteralArgumentBuilder<CommandSourceStack> mcpmCommand);
 
     /**
      * Load the module data from the given {@link ModConfig}.

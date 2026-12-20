@@ -2,6 +2,7 @@ package com.tymholt.progressmanager.modules.dimensionlock;
 
 import com.tymholt.progressmanager.config.ModConfig;
 import com.tymholt.progressmanager.config.ModConfigTestSupport;
+import com.tymholt.progressmanager.game.Dimension;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.Level;

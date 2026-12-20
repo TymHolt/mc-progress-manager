@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -31,7 +30,7 @@ class ListValueHelperTest {
      */
     @Test
     void deserializesValuesInOrder() {
-        assertArrayEquals(new String[] {"first", "second", "first"},
+        assertEquals(List.of("first", "second", "first"),
                 ListValueHelper.deserialize("first\nsecond\nfirst"));
     }
 
@@ -40,10 +39,10 @@ class ListValueHelperTest {
      */
     @Test
     void roundTripsAValueWithAnEmbeddedNewline() {
-        final String[] values = {"First line\nSecond line", "Next entry"};
+        final List<String> values = List.of("First line\nSecond line", "Next entry");
         final String serialized = ListValueHelper.serialize(values);
 
-        assertArrayEquals(values, ListValueHelper.deserialize(serialized));
+        assertEquals(values, ListValueHelper.deserialize(serialized));
     }
 
     /**
