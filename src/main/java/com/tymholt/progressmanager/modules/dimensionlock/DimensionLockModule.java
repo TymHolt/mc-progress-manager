@@ -1,0 +1,93 @@
+package com.tymholt.progressmanager.modules.dimensionlock;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.config.ModConfig;
+import com.tymholt.progressmanager.game.Dimension;
+import com.tymholt.progressmanager.game.ServerPlayerListener;
+import com.tymholt.progressmanager.modules.IModule;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+
+import java.util.HashMap;
+import java.util.Objects;
+
+/**
+ * A class for managing (un)locked dimensions.
+ */
+public final class DimensionLockModule implements IModule, ServerPlayerListener.IServerPlayerListener {
+
+    private static final DimensionLockModule INSTANCE = new DimensionLockModule();
+    private static final HashMap<Dimension, Boolean> LOCKS = new HashMap<>();
+
+    /**
+     * @return The singleton instance of this class.
+     */
+    public static DimensionLockModule getInstance() {
+        return INSTANCE;
+    }
+
+    /**
+     * @param dimension The {@link Dimension} to set the lock state for. Must not be {@code null}.
+     * @param locked    If the given dimension should be locked or unlocked.
+     */
+    public static void setLocked(Dimension dimension, boolean locked) {
+        Objects.requireNonNull(dimension);
+        LOCKS.put(dimension, locked);
+    }
+
+    /**
+     * @param dimension The {@link Dimension} to look for. Must not be {@code null}.
+     * @return          {@code true} if the given dimension is locked.
+     */
+    public static boolean isLocked(Dimension dimension) {
+        final Boolean locked = LOCKS.get(dimension);
+        return locked != null && locked;
+    }
+
+    private DimensionLockModule() {}
+
+    @Override
+    public void init(LiteralArgumentBuilder<CommandSourceStack> mcpmCommand) {
+        mcpmCommand.then(DimensionLockCommand.build());
+        ServerPlayerListener.addListener(this);
+    }
+
+    @Override
+    public void loadFromConfig(ModConfig config) {
+        for (Dimension dimension : Dimension.values())
+            setLocked(dimension, config.getBoolean(getConfigKey(dimension), false));
+    }
+
+    @Override
+    public void writeToConfig(ModConfig config) {
+        for (Dimension dimension : Dimension.values())
+            config.setBoolean(getConfigKey(dimension), isLocked(dimension));
+    }
+
+    @Override
+    public void onTick(ServerLevel level) {}
+
+    @Override
+    public boolean onPlayerTeleport(ServerPlayer player, ResourceKey<Level> level) {
+         final Dimension dimension = Dimension.getDimensionForLevel(level);
+
+         if (dimension != null && isLocked(dimension)) {
+             player.sendSystemMessage(Component.empty().append(dimension.getDisplayName())
+                     .append(" is currently locked"));
+             McProgressManager.logInfo(String.format("%s stopped from teleporting to %s",
+                     player.getGameProfile().name(), level.identifier()));
+             return false;
+         }
+
+        return true;
+    }
+
+    private static String getConfigKey(Dimension dimension) {
+        return "dimensions." + dimension.name() + ".locked";
+    }
+}
