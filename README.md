@@ -35,3 +35,20 @@ requires OP permissions.
 - `/mcpm border start` plays the keyframes in the players dimension.
 - `/mcpm border start HH:mm` starts the sequence automatically at the next HH:mm in `Europe/Berlin`.
 - `/mcpm border stop` cancels a scheduled start or stops the active playback.
+
+## Configuration
+
+The mod configuration is saved in `config/mc-progress-manager.properties`.
+
+#### Notification Sound
+
+The `notifications.sound` setting controls the sound played for player notifications and broadcasts.
+Use a registered Minecraft sound identifier in the format `namespace:path`, or `none` to play no sound:
+
+```properties
+# Play specific sound
+notifications.sound=minecraft:block.note_block.pling
+
+# Play no sound
+notifications.sound=none
+```

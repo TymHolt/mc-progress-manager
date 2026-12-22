@@ -1,6 +1,7 @@
 package com.tymholt.progressmanager;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.tymholt.progressmanager.game.NotificationHelper;
 import com.tymholt.progressmanager.modules.IModule;
 import com.tymholt.progressmanager.modules.border.BorderModule;
 import com.tymholt.progressmanager.config.ModConfig;
@@ -119,6 +120,7 @@ public class McProgressManager implements ModInitializer {
 			for (IModule module : MODULES)
 				module.writeToConfig(CONFIG);
 
+			NotificationHelper.writeToConfig(McProgressManager.CONFIG);
 			CONFIG.write();
 		} catch (IOException exception) {
 			final String errorMessage = "Exception while writing config: " + exception.getMessage();
@@ -150,6 +152,7 @@ public class McProgressManager implements ModInitializer {
 		try {
 			CONFIG.load();
 
+			NotificationHelper.loadFromConfig(McProgressManager.CONFIG);
 			for (IModule module : MODULES)
 				module.loadFromConfig(CONFIG);
 		} catch (IOException exception) {

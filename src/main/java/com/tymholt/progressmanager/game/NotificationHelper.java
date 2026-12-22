@@ -1,9 +1,15 @@
 package com.tymholt.progressmanager.game;
 
+import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.config.ModConfig;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
@@ -12,15 +18,58 @@ import net.minecraft.sounds.SoundSource;
  */
 public final class NotificationHelper {
 
+    private static final String SOUND_CONFIG_KEY = "notifications.sound";
+    private static final String DISABLED_SOUND = "none";
+    private static final Holder<SoundEvent> DEFAULT_SOUND = SoundEvents.NOTE_BLOCK_PLING;
+    private static Holder<SoundEvent> SOUND = NotificationHelper.DEFAULT_SOUND;
+
     private NotificationHelper() {}
 
     /**
-     * Play a notification sound for the given player.
+     * Load the notification sound from the config.
+     *
+     * @param config The config to load from.
+     */
+    public static void loadFromConfig(ModConfig config) {
+        final String defaultSound = DEFAULT_SOUND.unwrapKey().orElseThrow().identifier().toString();
+        final String value = config.getString(SOUND_CONFIG_KEY, defaultSound);
+
+        if (DISABLED_SOUND.equals(value)) {
+            SOUND = null;
+            return;
+        }
+
+        final Identifier identifier = Identifier.tryParse(value);
+        final Holder.Reference<SoundEvent> sound = identifier == null ? null :
+                BuiltInRegistries.SOUND_EVENT.get(identifier).orElse(null);
+        if (sound == null) {
+            McProgressManager.logError(String.format("Invalid notification sound (%s) -> Fallback: %s",
+                    value, defaultSound));
+            SOUND = DEFAULT_SOUND;
+        } else
+            SOUND = sound;
+    }
+
+    /**
+     * Write the current notification sound to the config.
+     *
+     * @param config The config to write to.
+     */
+    public static void writeToConfig(ModConfig config) {
+        config.setString(NotificationHelper.SOUND_CONFIG_KEY, SOUND == null ?
+                DISABLED_SOUND : SOUND.unwrapKey().orElseThrow().identifier().toString());
+    }
+
+    /**
+     * Play the configured notification sound for the given player, if enabled.
      *
      * @param player The player to play the sound for.
      */
     public static void playPing(ServerPlayer player) {
-        player.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_PLING, SoundSource.UI,
+        if (SOUND == null)
+            return;
+
+        player.connection.send(new ClientboundSoundPacket(SOUND, SoundSource.UI,
                 player.getX(), player.getEyeY(), player.getZ(), 1.0f, 1.0f, player.getRandom().nextLong()));
     }
 
