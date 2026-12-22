@@ -87,6 +87,25 @@ public final class DimensionLockModule implements IModule, ServerPlayerListener.
         return true;
     }
 
+    @Override
+    public boolean onPlayerRespawn(ServerPlayer player, ServerPlayer.RespawnConfig config) {
+        if (config == null) // No custom respawn point for player
+            return true;
+
+        final ResourceKey<Level> level = config.respawnData().dimension();
+        final Dimension dimension = Dimension.getDimensionForLevel(level);
+
+        if (dimension != null && isLocked(dimension)) {
+            player.sendSystemMessage(Component.empty().append(dimension.getDisplayName())
+                    .append(" is currently locked"));
+            McProgressManager.logInfo(String.format("%s stopped from respawning in %s",
+                    player.getGameProfile().name(), level.identifier()));
+            return false;
+        }
+
+        return true;
+    }
+
     private static String getConfigKey(Dimension dimension) {
         return "dimensions." + dimension.name() + ".locked";
     }
