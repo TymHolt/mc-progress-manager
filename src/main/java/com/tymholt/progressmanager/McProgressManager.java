@@ -1,6 +1,7 @@
 package com.tymholt.progressmanager;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.tymholt.progressmanager.game.NotificationHelper;
 import com.tymholt.progressmanager.modules.IModule;
 import com.tymholt.progressmanager.modules.border.BorderModule;
 import com.tymholt.progressmanager.config.ModConfig;
@@ -27,7 +28,8 @@ public class McProgressManager implements ModInitializer {
 	/** The Name-ID of this mod. */
 	public static final String MOD_ID = "mc-progress-manager";
 
-	private static final boolean DEBUG_FLAG = true; // TODO Make this configurable
+	private static final String DEBUG_CONFIG_KEY = "debug";
+	private static boolean DEBUG_FLAG = false;
 	private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 	private static final ModConfig CONFIG = new ModConfig();
 	private static final IModule[] MODULES = new IModule[] {
@@ -37,7 +39,7 @@ public class McProgressManager implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		McProgressManager.LOGGER.info("McProgressManager mod initialize...");
+		LOGGER.info("McProgressManager mod initialize...");
 
 		tryConfigLoad();
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
@@ -63,7 +65,7 @@ public class McProgressManager implements ModInitializer {
 	 * @return If this mod is configured in debug mode.
 	 */
 	public static boolean inDebugMode() {
-		return McProgressManager.DEBUG_FLAG; // TODO Make this configurable
+		return DEBUG_FLAG;
 	}
 
 	/**
@@ -75,7 +77,7 @@ public class McProgressManager implements ModInitializer {
 		if (message == null)
 			message = "null";
 
-		McProgressManager.LOGGER.info(message);
+		LOGGER.info(message);
 	}
 
 	/**
@@ -85,7 +87,7 @@ public class McProgressManager implements ModInitializer {
 	 * @param message The message to log. May be {@code null}.
 	 */
 	public static void logDebug(String message) {
-		if (McProgressManager.inDebugMode())
+		if (inDebugMode())
 			logInfo(message);
 	}
 
@@ -98,14 +100,14 @@ public class McProgressManager implements ModInitializer {
 		if (message == null)
 			message = "null";
 
-		McProgressManager.LOGGER.error(message);
+		LOGGER.error(message);
 	}
 
 	/**
 	 * @return The mod configuration instance.
 	 */
 	public static ModConfig getConfig() {
-		return McProgressManager.CONFIG;
+		return CONFIG;
 	}
 
 	/**
@@ -119,6 +121,8 @@ public class McProgressManager implements ModInitializer {
 			for (IModule module : MODULES)
 				module.writeToConfig(CONFIG);
 
+			NotificationHelper.writeToConfig(CONFIG);
+			CONFIG.setBoolean(DEBUG_CONFIG_KEY, DEBUG_FLAG);
 			CONFIG.write();
 		} catch (IOException exception) {
 			final String errorMessage = "Exception while writing config: " + exception.getMessage();
@@ -150,6 +154,8 @@ public class McProgressManager implements ModInitializer {
 		try {
 			CONFIG.load();
 
+			DEBUG_FLAG = CONFIG.getBoolean(DEBUG_CONFIG_KEY, false);
+			NotificationHelper.loadFromConfig(CONFIG);
 			for (IModule module : MODULES)
 				module.loadFromConfig(CONFIG);
 		} catch (IOException exception) {

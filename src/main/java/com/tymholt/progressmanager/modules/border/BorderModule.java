@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.config.ModConfig;
 import com.tymholt.progressmanager.config.util.MapValueHelper;
+import com.tymholt.progressmanager.game.NotificationHelper;
 import com.tymholt.progressmanager.modules.IModule;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -190,7 +191,7 @@ public final class BorderModule implements IModule {
     private static void announceKeyframe(ServerLevel level, Keyframe keyframe) {
         final String message = keyframe.message();
         if (message != null && !message.isBlank())
-            level.getServer().getPlayerList().broadcastSystemMessage(Component.literal(message), false);
+            NotificationHelper.broadcastNotification(level.getServer(), Component.literal(message));
     }
 
     // Package visibility for tests

@@ -4,6 +4,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.config.ModConfig;
 import com.tymholt.progressmanager.game.Dimension;
+import com.tymholt.progressmanager.game.NotificationHelper;
 import com.tymholt.progressmanager.game.ServerPlayerListener;
 import com.tymholt.progressmanager.modules.IModule;
 import net.minecraft.commands.CommandSourceStack;
@@ -77,7 +78,7 @@ public final class DimensionLockModule implements IModule, ServerPlayerListener.
          final Dimension dimension = Dimension.getDimensionForLevel(level);
 
          if (dimension != null && isLocked(dimension)) {
-             player.sendSystemMessage(Component.empty().append(dimension.getDisplayName())
+             NotificationHelper.sendNotification(player, Component.empty().append(dimension.getDisplayName())
                      .append(" is currently locked"));
              McProgressManager.logInfo(String.format("%s stopped from teleporting to %s",
                      player.getGameProfile().name(), level.identifier()));
@@ -96,7 +97,7 @@ public final class DimensionLockModule implements IModule, ServerPlayerListener.
         final Dimension dimension = Dimension.getDimensionForLevel(level);
 
         if (dimension != null && isLocked(dimension)) {
-            player.sendSystemMessage(Component.empty().append(dimension.getDisplayName())
+            NotificationHelper.sendNotification(player, Component.empty().append(dimension.getDisplayName())
                     .append(" is currently locked"));
             McProgressManager.logInfo(String.format("%s stopped from respawning in %s",
                     player.getGameProfile().name(), level.identifier()));
