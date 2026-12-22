@@ -40,6 +40,14 @@ requires OP permissions.
 
 The mod configuration is saved in `config/mc-progress-manager.properties`.
 
+#### Debug Mode
+
+Get verbose debug and error logs using `debug=true`. Debug mode is set to `false` by default:
+
+```properties
+debug=false
+```
+
 #### Notification Sound
 
 The `notifications.sound` setting controls the sound played for player notifications and broadcasts.
