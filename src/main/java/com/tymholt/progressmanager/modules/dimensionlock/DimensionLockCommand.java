@@ -6,11 +6,11 @@ import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.game.Dimension;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.server.permissions.Permissions;
 
 /**
  * The command class for controlling the progress modifiers.
@@ -25,7 +25,7 @@ final class DimensionLockCommand {
      */
     static LiteralArgumentBuilder<CommandSourceStack> build() {
         final LiteralArgumentBuilder<CommandSourceStack> dimlockCommand = Commands.literal("dimlock");
-        dimlockCommand.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER));
+        dimlockCommand.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS));
         dimlockCommand.then(Commands.literal("status").executes(DimensionLockCommand::showStatus));
 
         final LiteralArgumentBuilder<CommandSourceStack> lockSubCommand = Commands.literal("lock");

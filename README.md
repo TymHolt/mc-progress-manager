@@ -11,8 +11,8 @@ runs **server-side only**.
 ## Requirements
 
 - **Java** ```25```
-- **Minecraft** ```26.3```
-- **Fabric** ```19.5```
+- **Minecraft** ```26.4.1```
+- **Fabric** ```0.20.1```
 
 ## Features
 
