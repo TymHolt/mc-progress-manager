@@ -1,6 +1,9 @@
-# mc-progress-manager
+<h1>
+  <img src="src/main/resources/assets/mc-progress-manager/icon.png?raw=true" alt="Mod Icon" width="40" align="left">
+  &nbsp;&nbsp;mc-progress-manager
+</h1>
 
-![Mod Icon](/src/main/resources/assets/mc-progress-manager/icon.png?raw=true "Mod Icon")
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 A Minecraft Fabric mod to manage the game progression of players in a vanilla environment. This mod
 runs **server-side only**.
@@ -8,8 +11,8 @@ runs **server-side only**.
 ## Requirements
 
 - **Java** ```25```
-- **Minecraft** ```26.3```
-- **Fabric** ```19.5```
+- **Minecraft** ```26.4.1```
+- **Fabric** ```0.20.1```
 
 ## Features
 

@@ -23,4 +23,14 @@ public abstract class ServerPlayerMixin {
         if (!ServerPlayerListener.onPlayerTeleport(player, level))
             result.setReturnValue(null); // <- Returns mixin
     }
+
+    @Inject(method = "findRespawnPositionAndUseSpawnBlock", at = @At("HEAD"), cancellable = true)
+    private void mcpm$beforeRespawn(boolean useSpawnBlock, TeleportTransition.PostTeleportTransition postTeleport,
+                                    CallbackInfoReturnable<TeleportTransition> result) {
+        final ServerPlayer player = (ServerPlayer) (Object) this;
+        final ServerPlayer.RespawnConfig config = player.getRespawnConfig();
+
+        if (!ServerPlayerListener.onPlayerRespawn(player, config) && config != null) // Only prevent custom respawns
+            result.setReturnValue(TeleportTransition.missingRespawnBlock(player, postTeleport)); // <-- Returns mixin
+    }
 }

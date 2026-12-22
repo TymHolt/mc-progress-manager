@@ -6,13 +6,13 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.McProgressManager;
 import com.tymholt.progressmanager.game.Dimension;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 
@@ -28,11 +28,11 @@ import java.time.format.ResolverStyle;
 import java.util.List;
 import java.util.Locale;
 
-import static com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg;
-import static com.mojang.brigadier.arguments.DoubleArgumentType.getDouble;
-import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
-import static com.mojang.brigadier.arguments.StringArgumentType.getString;
-import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
+import static net.minecraft.commands.arguments.DoubleArgument.doubleArg;
+import static net.minecraft.commands.arguments.DoubleArgument.getDouble;
+import static net.minecraft.commands.arguments.IntegerArgument.getInteger;
+import static net.minecraft.commands.arguments.StringArgument.getString;
+import static net.minecraft.commands.arguments.StringArgument.greedyString;
 
 /**
  * The command for displaying world border information and managing keyframes.
@@ -89,7 +89,7 @@ final class BorderCommand {
         // -------------------------------------------------------------------------------------------------------------
         // /mcpm border ...
         final LiteralArgumentBuilder<CommandSourceStack> borderCmd = Commands.literal("border");
-        borderCmd.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER));
+        borderCmd.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS));
         borderCmd.executes(BorderCommand::showBorder);
         borderCmd.then(keyframeSubCmd);
         borderCmd.then(startSubCmd);

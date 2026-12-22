@@ -23,7 +23,20 @@ public final class ServerPlayerListener {
          * @param level  The level teleporting to.
          * @return {@code false} if the event should be canceled, {@code true} if the event should proceed.
          */
-        boolean onPlayerTeleport(ServerPlayer player, ResourceKey<Level> level);
+        default boolean onPlayerTeleport(ServerPlayer player, ResourceKey<Level> level) {
+            return true;
+        }
+
+        /**
+         * Called before a player respawns.
+         *
+         * @param player The respawning player.
+         * @param config The personal respawn configuration. May be {@code null}.
+         * @return {@code false} to deny the personal respawn point, {@code true} to allow it.
+         */
+        default boolean onPlayerRespawn(ServerPlayer player, ServerPlayer.RespawnConfig config) {
+            return true;
+        }
     }
 
     private static final List<IServerPlayerListener> LISTENERS = new ArrayList<>();
@@ -62,6 +75,26 @@ public final class ServerPlayerListener {
                 result &= listener.onPlayerTeleport(player, level);
             } catch (Exception exception) {
                 McProgressManager.logError("Exception in onPlayerTeleport() listener");
+                exception.printStackTrace();
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Called before a player respawns. This should only be called by the correct mixin.
+     *
+     * @param player The respawning player.
+     * @param config The personal respawn configuration. May be {@code null}.
+     * @return {@code false} to deny the personal respawn point, {@code true} to allow it.
+     */
+    public static boolean onPlayerRespawn(ServerPlayer player, ServerPlayer.RespawnConfig config) {
+        boolean result = true;
+        for (IServerPlayerListener listener : LISTENERS) {
+            try {
+                result &= listener.onPlayerRespawn(player, config);
+            } catch (Exception exception) {
+                McProgressManager.logError("Exception in onPlayerRespawn() listener");
                 exception.printStackTrace();
             }
         }

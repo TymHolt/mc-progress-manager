@@ -139,8 +139,11 @@ public final class BorderModule implements IModule {
      */
     static void tick(ServerLevel level) {
         final Instant scheduledTime = getScheduledStart(level.dimension().identifier());
-        if (scheduledTime != null && !Instant.now().isBefore(scheduledTime))
+        if (scheduledTime != null && !Instant.now().isBefore(scheduledTime)) {
             start(level);
+            PENDING_START = null;
+            McProgressManager.tryConfigWrite();
+        }
 
         if (PLAYBACK == null || PLAYBACK.level != level || !level.tickRateManager().runsNormally())
             return;
