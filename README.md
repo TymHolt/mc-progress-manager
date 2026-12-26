@@ -21,7 +21,7 @@ runs **server-side only**.
 Use `/mcpm dimlock status` to display the current lock-state of all lockable dimensions. This command requires OP
 permissions. Changing the lock-state will not affect players already in that dimension.
 
-- `/mcpm dimlock lock <dimension-name>` locks a given dimension for all players.
+- `/mcpm dimlock lock <dimension-name>` locks a given dimension, unless the player is exempt through the operator bypass setting.
 - `/mcpm dimlock unlock <dimension-name>` unlocks a given dimension for all players.
 
 #### World Border
@@ -39,6 +39,8 @@ requires OP permissions.
 ## Configuration
 
 The mod configuration is saved in `config/mc-progress-manager.properties`.
+Use `/mcpm config reload` to reload the configuration without restarting the server. Config commands require owner-level
+permissions. Omit the value to display the current setting, or provide a value to apply and save the change.
 
 #### Debug Mode
 
@@ -47,6 +49,19 @@ Get verbose debug and error logs using `debug=true`. Debug mode is set to `false
 ```properties
 debug=false
 ```
+
+- `/mcpm config debug [true|false]` displays or changes the debug mode.
+
+#### Operator Bypass
+
+The `dimensions.allowOps` setting allows server operators to teleport and respawn in locked dimensions. It is disabled
+by default:
+
+```properties
+dimensions.allowOps=false
+```
+
+- `/mcpm config dimensions.allowOps [true|false]` displays or changes the operator bypass setting.
 
 #### Notification Sound
 
@@ -60,3 +75,5 @@ notifications.sound=minecraft:block.note_block.pling
 # Play no sound
 notifications.sound=none
 ```
+
+- `/mcpm config notifications.sound [identifier|none]` displays or changes the notification sound.
