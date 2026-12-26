@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.tymholt.progressmanager.McProgressManager;
+import com.tymholt.progressmanager.modules.dimensionlock.DimensionLockModule;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -28,6 +29,10 @@ public final class ConfigCommand {
                 .executes(ConfigCommand::showDebugMode)
                 .then(Commands.argument("enabled", BooleanArgument.bool())
                         .executes(ConfigCommand::setDebugMode)));
+        configCommand.then(Commands.literal("dimensions.allowOps")
+                .executes(ConfigCommand::showAllowOps)
+                .then(Commands.argument("enabled", BooleanArgument.bool())
+                        .executes(ConfigCommand::setAllowOps)));
         return configCommand;
     }
 
@@ -49,5 +54,17 @@ public final class ConfigCommand {
         McProgressManager.setDebugMode(BooleanArgument.getBool(context, "enabled"));
         McProgressManager.tryConfigWrite(context.getSource());
         return ConfigCommand.showDebugMode(context);
+    }
+
+    private static int showAllowOps(CommandContext<CommandSourceStack> context) {
+        context.getSource().sendSuccess(() ->
+                        Component.literal("dimensions.allowOps=" + DimensionLockModule.allowsOps()), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setAllowOps(CommandContext<CommandSourceStack> context) {
+        DimensionLockModule.setAllowOps(BooleanArgument.getBool(context, "enabled"));
+        McProgressManager.tryConfigWrite(context.getSource());
+        return ConfigCommand.showAllowOps(context);
     }
 }
