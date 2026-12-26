@@ -19,11 +19,26 @@ import net.minecraft.sounds.SoundSource;
 public final class NotificationHelper {
 
     private static final String SOUND_CONFIG_KEY = "notifications.sound";
-    private static final String DISABLED_SOUND = "none";
     private static final Holder<SoundEvent> DEFAULT_SOUND = SoundEvents.NOTE_BLOCK_PLING;
-    private static Holder<SoundEvent> SOUND = NotificationHelper.DEFAULT_SOUND;
+    private static Holder<SoundEvent> SOUND = DEFAULT_SOUND;
 
     private NotificationHelper() {}
+
+    /**
+     * @return The current notification sound, or {@code null} if disabled.
+     */
+    public static Holder<SoundEvent> getSound() {
+        return SOUND;
+    }
+
+    /**
+     * Set the notification sound played for player notifications.
+     *
+     * @param sound The registered sound, or {@code null} to disable the sound.
+     */
+    public static void setSound(Holder<SoundEvent> sound) {
+        SOUND = sound;
+    }
 
     /**
      * Load the notification sound from the config.
@@ -34,7 +49,7 @@ public final class NotificationHelper {
         final String defaultSound = DEFAULT_SOUND.unwrapKey().orElseThrow().identifier().toString();
         final String value = config.getString(SOUND_CONFIG_KEY, defaultSound);
 
-        if (DISABLED_SOUND.equals(value)) {
+        if (value.equals("none")) {
             SOUND = null;
             return;
         }
@@ -56,8 +71,8 @@ public final class NotificationHelper {
      * @param config The config to write to.
      */
     public static void writeToConfig(ModConfig config) {
-        config.setString(NotificationHelper.SOUND_CONFIG_KEY, SOUND == null ?
-                DISABLED_SOUND : SOUND.unwrapKey().orElseThrow().identifier().toString());
+        config.setString(SOUND_CONFIG_KEY, SOUND == null ? "none" :
+                SOUND.unwrapKey().orElseThrow().identifier().toString());
     }
 
     /**
