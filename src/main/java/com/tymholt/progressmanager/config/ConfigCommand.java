@@ -7,6 +7,7 @@ import com.tymholt.progressmanager.McProgressManager;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -23,6 +24,10 @@ public final class ConfigCommand {
         final LiteralArgumentBuilder<CommandSourceStack> configCommand = Commands.literal("config");
         configCommand.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS));
         configCommand.then(Commands.literal("reload").executes(ConfigCommand::reload));
+        configCommand.then(Commands.literal("debug")
+                .executes(ConfigCommand::showDebugMode)
+                .then(Commands.argument("enabled", BooleanArgument.bool())
+                        .executes(ConfigCommand::setDebugMode)));
         return configCommand;
     }
 
@@ -33,5 +38,16 @@ public final class ConfigCommand {
 
         source.sendSuccess(() -> Component.literal("Configuration reloaded"), false);
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static int showDebugMode(CommandContext<CommandSourceStack> context) {
+        context.getSource().sendSuccess(() -> Component.literal("debug=" + McProgressManager.inDebugMode()), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setDebugMode(CommandContext<CommandSourceStack> context) {
+        McProgressManager.setDebugMode(BooleanArgument.getBool(context, "enabled"));
+        McProgressManager.tryConfigWrite(context.getSource());
+        return ConfigCommand.showDebugMode(context);
     }
 }

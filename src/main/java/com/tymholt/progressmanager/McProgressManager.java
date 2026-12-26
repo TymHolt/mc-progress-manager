@@ -71,6 +71,15 @@ public class McProgressManager implements ModInitializer {
 	}
 
 	/**
+	 * Enable or disable the mod debug mode.
+	 *
+	 * @param enabled Whether debug mode should be enabled.
+	 */
+	public static void setDebugMode(boolean enabled) {
+		DEBUG_FLAG = enabled;
+	}
+
+	/**
 	 * Log a given message with the mods logging backend.
 	 *
 	 * @param message The message to log. May be {@code null}.
