@@ -1,6 +1,7 @@
 package com.tymholt.progressmanager;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.tymholt.progressmanager.config.ConfigCommand;
 import com.tymholt.progressmanager.game.NotificationHelper;
 import com.tymholt.progressmanager.modules.IModule;
 import com.tymholt.progressmanager.modules.border.BorderModule;
@@ -55,6 +56,7 @@ public class McProgressManager implements ModInitializer {
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			final LiteralArgumentBuilder<CommandSourceStack> mcpmCommand = Commands.literal("mcpm");
+			mcpmCommand.then(ConfigCommand.build());
 			for (IModule module : MODULES)
 				module.init(mcpmCommand);
 			dispatcher.register(mcpmCommand);
@@ -149,8 +151,9 @@ public class McProgressManager implements ModInitializer {
 	 * are requested to reload their data.
 	 *
 	 * @param source The source of the action (probably a player). May be {@code null}.
+	 * @return {@code true} if the configuration was loaded successfully.
 	 */
-	public static void tryConfigLoad(CommandSourceStack source) {
+	public static boolean tryConfigLoad(CommandSourceStack source) {
 		try {
 			CONFIG.load();
 
@@ -158,6 +161,7 @@ public class McProgressManager implements ModInitializer {
 			NotificationHelper.loadFromConfig(CONFIG);
 			for (IModule module : MODULES)
 				module.loadFromConfig(CONFIG);
+			return true;
 		} catch (IOException exception) {
 			final String errorMessage = "Exception while loading config: " + exception.getMessage();
 			logError(errorMessage);
@@ -167,6 +171,7 @@ public class McProgressManager implements ModInitializer {
 
 			if (source != null)
 				source.sendFailure(Component.literal(errorMessage));
+			return false;
 		}
 	}
 
